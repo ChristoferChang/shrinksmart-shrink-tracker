@@ -30,8 +30,8 @@ export function HomePage() {
           {DEPARTMENTS.map((d) => {
             const Icon = DEPT_ICON[d.id] ?? Package;
             return (
-              <Link key={d.id} to={`/dept/${d.id}`}>
-                <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
+              <Link key={d.id} to={`/dept/${d.id}`} className="block h-full">
+                <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
                   <CardContent className="flex items-center gap-3 p-4">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                       <Icon className="h-5 w-5" />
@@ -47,8 +47,8 @@ export function HomePage() {
             );
           })}
           {/* Center Store — expiration-walk logging, no prep/forecast cycle */}
-          <Link to="/center">
-            <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
+          <Link to="/center" className="block h-full">
+            <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
               <CardContent className="flex items-center gap-3 p-4">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Package className="h-5 w-5" />
@@ -67,8 +67,8 @@ export function HomePage() {
       <section className="space-y-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Leadership</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Link to="/manager">
-            <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
+          <Link to="/manager" className="block h-full">
+            <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
               <CardContent className="flex items-center gap-3 p-4">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Store className="h-5 w-5" /></span>
                 <div>
@@ -79,8 +79,8 @@ export function HomePage() {
               </CardContent>
             </Card>
           </Link>
-          <Link to="/suppliers">
-            <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
+          <Link to="/suppliers" className="block h-full">
+            <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
               <CardContent className="flex items-center gap-3 p-4">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Truck className="h-5 w-5" /></span>
                 <div>
@@ -91,8 +91,8 @@ export function HomePage() {
               </CardContent>
             </Card>
           </Link>
-          <Link to="/markdown-trends">
-            <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
+          <Link to="/markdown-trends" className="block h-full">
+            <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
               <CardContent className="flex items-center gap-3 p-4">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Repeat className="h-5 w-5" /></span>
                 <div>
@@ -103,8 +103,8 @@ export function HomePage() {
               </CardContent>
             </Card>
           </Link>
-          <Link to="/district">
-            <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
+          <Link to="/district" className="block h-full">
+            <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
               <CardContent className="flex items-center gap-3 p-4">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Building2 className="h-5 w-5" /></span>
                 <div>
