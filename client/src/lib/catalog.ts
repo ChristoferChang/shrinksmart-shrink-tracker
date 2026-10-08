@@ -1,5 +1,6 @@
 import { DEPARTMENTS, DEPT_BY_ID } from './departments';
 import type {
+  DepartmentId,
   Ingredient,
   MarkdownConfigState,
   MarkdownItem,
@@ -340,10 +341,59 @@ const between = (rng: () => number, lo: number, hi: number) => lo + rng() * (hi 
 
 const HISTORY_DAYS = 28;
 
+// One department lead per department (for categorization-engagement metrics).
+export const DEPT_LEADS: Record<DepartmentId, string> = {
+  deli: 'Maria R.',
+  bakery: 'James T.',
+  meat: 'Carlos M.',
+  produce: 'Aisha K.',
+  seafood: 'Devin P.',
+};
+
+// Build a calculated shrink ledger event. Shrink is derived from the feeds:
+// received/produced − sold − on_hand. reason_code is OPTIONAL context.
+interface EventSeed {
+  store_id: string;
+  department_id: DepartmentId;
+  item_name: string;
+  product_id?: string;
+  shrink: number;
+  unit_cost: number;
+  category: string | null;
+  notes?: string | null;
+  ts: string;
+  production?: boolean;
+}
+function makeEvent(id: string, s: EventSeed, rng: () => number): ShrinkEntry {
+  const sold = Math.round(between(rng, 6, 40));
+  const on_hand = Math.round(between(rng, 0, 5));
+  const input = sold + on_hand + s.shrink; // received or produced
+  return {
+    id,
+    store_id: s.store_id,
+    department_id: s.department_id,
+    item_name: s.item_name,
+    product_id: s.product_id,
+    received_qty: input,
+    produced_qty: s.production ? input : undefined,
+    sold_qty: sold,
+    on_hand_qty: on_hand,
+    calculated_shrink_qty: s.shrink,
+    unit_cost: s.unit_cost,
+    calculated_shrink_value: Math.round(s.shrink * s.unit_cost * 100) / 100,
+    shrink_qty: s.shrink,
+    shrink_category: s.category,
+    reason_code: s.category,
+    notes: s.notes ?? null,
+    timestamp: s.ts,
+  };
+}
+
 export function seedShrinkEntries(): ShrinkEntry[] {
   const entries: ShrinkEntry[] = [];
   let seq = 0;
   const id = () => `sk-${(seq++).toString(36).padStart(5, '0')}`;
+  const PRODUCTION_DEPTS = new Set<DepartmentId>(['deli', 'bakery']);
 
   for (const store of STORES) {
     const rng = makeRng(hash(store.id));
@@ -353,64 +403,85 @@ export function seedShrinkEntries(): ShrinkEntry[] {
       const day = new Date();
       day.setDate(day.getDate() - offset);
       const dow = day.getDay();
+      const isToday = offset === 0;
 
       for (const dept of DEPARTMENTS) {
         const n = 1 + Math.floor(rng() * 3);
         for (let e = 0; e < n; e++) {
-          const cat = pick(rng, dept.categories);
           const prod = pickItemName(rng, dept.id);
           const ts = new Date(day);
           ts.setHours(8 + Math.floor(rng() * 11), Math.floor(rng() * 60), 0, 0);
-          entries.push({
-            id: id(),
-            store_id: store.id,
-            department_id: dept.id,
-            shrink_category: cat.code,
-            reason_code: cat.code,
-            item_name: prod.name,
-            product_id: prod.productId,
-            shrink_qty: Math.round(between(rng, 1, 6) * scale),
-            unit_cost: prod.cost,
-            timestamp: ts.toISOString(),
-          });
+          // Today's detected shrink lands uncategorized in the Needs Review
+          // queue; historical shrink was mostly reviewed/categorized by leads.
+          const categorizeChance = isToday ? 0.25 : 0.78;
+          const categorized = rng() < categorizeChance;
+          const category = categorized ? pick(rng, dept.categories).code : null;
+          entries.push(
+            makeEvent(
+              id(),
+              {
+                store_id: store.id,
+                department_id: dept.id,
+                item_name: prod.name,
+                product_id: prod.productId,
+                shrink: Math.max(1, Math.round(between(rng, 1, 6) * scale)),
+                unit_cost: prod.cost,
+                category,
+                notes: categorized && rng() > 0.8 ? 'Reviewed by lead' : null,
+                ts: ts.toISOString(),
+                production: PRODUCTION_DEPTS.has(dept.id),
+              },
+              rng
+            )
+          );
         }
 
-        // Pattern: Bakery over-produces on Sundays → recurring waste.
+        // Pattern: Bakery over-produces on Sundays → recurring waste (categorized).
         if (dept.id === 'bakery' && dow === 0) {
           const ts = new Date(day);
           ts.setHours(19, 30, 0, 0);
-          entries.push({
-            id: id(),
-            store_id: store.id,
-            department_id: 'bakery',
-            shrink_category: 'overproduction',
-            reason_code: 'overproduction',
-            item_name: 'Dinner Rolls (dozen)',
-            product_id: 'bak-rolls',
-            shrink_qty: Math.round(between(rng, 8, 14) * scale),
-            unit_cost: 0.9,
-            timestamp: ts.toISOString(),
-            notes: 'Sunday bake ran well above actual demand',
-          });
+          entries.push(
+            makeEvent(
+              id(),
+              {
+                store_id: store.id,
+                department_id: 'bakery',
+                item_name: 'Dinner Rolls (dozen)',
+                product_id: 'bak-rolls',
+                shrink: Math.round(between(rng, 8, 14) * scale),
+                unit_cost: 0.9,
+                category: 'overproduction',
+                notes: 'Sunday bake ran well above actual demand',
+                ts: ts.toISOString(),
+                production: true,
+              },
+              rng
+            )
+          );
         }
 
         // Pattern (this week, primary store): deli prepped-but-unsold waste.
         if (dept.id === 'deli' && store.id === PRIMARY_STORE && (offset === 1 || offset === 2)) {
           const ts = new Date(day);
           ts.setHours(20, 10, 0, 0);
-          entries.push({
-            id: id(),
-            store_id: store.id,
-            department_id: 'deli',
-            shrink_category: 'prepped_unsold',
-            reason_code: 'prepped_unsold',
-            item_name: 'Turkey Sub (grab & go)',
-            product_id: 'deli-turkey',
-            shrink_qty: Math.round(between(rng, 10, 16)),
-            unit_cost: 2.7,
-            timestamp: ts.toISOString(),
-            notes: 'Close-of-day sub builds unsold — turkey ran below plan',
-          });
+          entries.push(
+            makeEvent(
+              id(),
+              {
+                store_id: store.id,
+                department_id: 'deli',
+                item_name: 'Turkey Sub (grab & go)',
+                product_id: 'deli-turkey',
+                shrink: Math.round(between(rng, 10, 16)),
+                unit_cost: 2.7,
+                category: 'prepped_unsold',
+                notes: 'Close-of-day sub builds unsold — turkey ran below plan',
+                ts: ts.toISOString(),
+                production: true,
+              },
+              rng
+            )
+          );
         }
       }
     }

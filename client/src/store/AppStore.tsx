@@ -10,16 +10,10 @@ import type {
   Store,
 } from '../lib/types';
 
-interface NewShrink {
-  store_id: string;
-  department_id: DepartmentId;
-  shrink_category: string;
-  item_name: string;
-  product_id?: string;
-  markdown_item_id?: string;
-  shrink_qty: number;
-  unit_cost: number;
-  notes?: string;
+// Lead-added context on an already-detected (calculated) shrink event.
+interface ShrinkContext {
+  shrink_category: string | null;
+  notes?: string | null;
   photo?: string;
 }
 
@@ -30,7 +24,8 @@ interface AppStore {
   currentStore: Store;
 
   shrinkEntries: ShrinkEntry[];
-  addShrinkEntry: (s: NewShrink) => void;
+  // Shrink is calculated from feeds — the lead only adds optional context.
+  addContext: (entryId: string, ctx: ShrinkContext) => void;
 
   markdownItems: MarkdownItem[]; // live, all stores
   markdownActions: MarkdownAction[];
@@ -64,11 +59,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppStore>(() => {
     const currentStore = STORES.find((s) => s.id === storeId) ?? STORES[0];
 
-    const addShrinkEntry = (s: NewShrink) => {
-      setShrinkEntries((prev) => [
-        { ...s, id: `sk-user-${Date.now().toString(36)}`, reason_code: s.shrink_category, timestamp: new Date().toISOString() },
-        ...prev,
-      ]);
+    const addContext = (entryId: string, ctx: ShrinkContext) => {
+      setShrinkEntries((prev) =>
+        prev.map((e) =>
+          e.id === entryId
+            ? { ...e, shrink_category: ctx.shrink_category, reason_code: ctx.shrink_category, notes: ctx.notes ?? e.notes, photo: ctx.photo ?? e.photo }
+            : e
+        )
+      );
     };
 
     const markDown = (itemId: string, pct: number) => {
@@ -144,7 +142,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       stores: STORES,
       currentStore,
       shrinkEntries,
-      addShrinkEntry,
+      addContext,
       markdownItems,
       markdownActions,
       markDown,

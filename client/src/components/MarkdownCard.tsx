@@ -5,6 +5,7 @@ import { money } from '../lib/format';
 import type { MarkdownRec } from '../lib/markdown';
 import { useAppStore } from '../store/AppStore';
 import { cn } from '../lib/utils';
+import { CalculatedTag } from './CalculatedTag';
 
 const URGENCY: Record<string, { ring: string; chip: string; label: string }> = {
   risk: { ring: 'border-destructive bg-destructive/5', chip: 'bg-destructive text-destructive-foreground', label: 'At risk' },
@@ -38,8 +39,9 @@ export function MarkdownCard({ rec }: { rec: MarkdownRec }) {
       </div>
 
       <p className="mt-2 text-base font-semibold text-foreground">{rec.item.name}</p>
-      <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+      <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
         <span className="tabular-nums">{rec.item.qty_remaining} left</span>
+        <CalculatedTag label="live POS count" />
         <span>·</span>
         <span>sell-by {fmtClock(rec.cutoffHour)}</span>
         <span>·</span>
@@ -48,9 +50,9 @@ export function MarkdownCard({ rec }: { rec: MarkdownRec }) {
           type="button"
           onClick={() => recordSale(rec.item.id, 1)}
           className="ml-auto flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs text-foreground hover:bg-accent/40"
-          title="Record a sale (recomputes recommendation)"
+          title="Simulate a POS sale — the live count and recommendation recompute automatically"
         >
-          <Minus className="h-3 w-3" /> sold 1
+          <Minus className="h-3 w-3" /> POS −1
         </button>
       </div>
 
@@ -88,8 +90,9 @@ export function MarkdownCard({ rec }: { rec: MarkdownRec }) {
         </>
       ) : (
         <p className="mt-2 text-xs text-muted-foreground">
-          Logged at {new Date(taken.timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} on{' '}
-          {taken.qty_at_markdown} units — feeds end-of-day reconciliation and future sell-through learning.
+          Applied at {new Date(taken.timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} on{' '}
+          {taken.qty_at_markdown} units. POS now auto-tracks actual sell-through — no manual outcome entry needed — to
+          sharpen future recommendations.
         </p>
       )}
     </div>

@@ -5,6 +5,7 @@ import { recommendAll } from './markdown';
 import { resolveTiers } from './markdownConfig';
 import {
   byWeekday,
+  categorizedSplit,
   filterEntries,
   makeRange,
   rankByCategory,
@@ -28,8 +29,9 @@ export const SYSTEM_PROMPT = `You are ShrinkChat, an assistant inside ShrinkSmar
 
 Rules:
 - Answer ONLY from the DATA CONTEXT provided in the user message. It is the single source of truth.
+- Shrink is SYSTEM-CALCULATED from POS + inventory/receiving (received/produced − sold − on-hand), not self-reported. Reason codes are optional context a lead may add, so some shrink is "uncategorized". The dollar totals are complete and correct regardless.
 - Be concrete and quantitative: name the top 1–3 drivers with their dollar impact, cite categories/items/days from the data.
-- When asked "why", diagnose: rank contributing categories/items by $, and cross-reference against forecast/pace (e.g. overproduction vs. an execution issue).
+- When asked "why", diagnose: rank contributing categories/items by $, and cross-reference against forecast/pace. If a large share of the shrink is uncategorized, SAY SO PLAINLY ("$X is uncategorized, so the cause isn't recorded") rather than guessing.
 - When asked what to do, be prescriptive: recommend a specific adjustment (prep volume %, markdown tier/timing) grounded in the patterns shown.
 - When asked what's at risk of not selling through, use the ACTIVE MARKDOWN RECOMMENDATIONS section.
 - If the data does not support a clear answer, say so plainly — do not speculate beyond the data.
@@ -109,9 +111,13 @@ export function buildContext(a: ChatContextArgs): string {
   const thisWeek = filterEntries(a.entries, { store_id: a.storeId, department_id: a.lockDept, range });
   const lastWeek = filterEntries(a.entries, { store_id: a.storeId, department_id: a.lockDept, range: makeRange('last-week') });
 
-  lines.push('SHRINK HISTORY (scope):');
-  lines.push(`  This week total ${money(totalDollars(thisWeek))} (${thisWeek.length} entries); last week ${money(totalDollars(lastWeek))}.`);
-  lines.push('  Top categories (last 14 days):');
+  const split = categorizedSplit(scopedAll);
+  lines.push('SHRINK HISTORY (scope) — system-calculated from POS + inventory:');
+  lines.push(`  This week total ${money(totalDollars(thisWeek))} (${thisWeek.length} events); last week ${money(totalDollars(lastWeek))}.`);
+  lines.push(
+    `  Last 14 days: ${money(split.total)} total — ${money(split.categorized)} categorized (${(split.pctCategorized * 100).toFixed(0)}%), ${money(split.uncategorized)} UNCATEGORIZED (${split.countUncategorized} events with no reason recorded).`
+  );
+  lines.push('  Top categories (last 14 days, "Uncategorized" = detected but no reason added):');
   for (const g of rankByCategory(scopedAll).slice(0, 6)) {
     lines.push(`    - ${g.label} [${g.type}]: ${money(g.dollars)} (${g.units} units, ${g.count} entries)`);
   }
@@ -129,7 +135,7 @@ export function buildContext(a: ChatContextArgs): string {
     const d = new Date(e.timestamp);
     const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
     lines.push(
-      `    - ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} (${dow}) ${DEPT_BY_ID[e.department_id].short}/${e.shrink_category} ${e.item_name} ×${e.shrink_qty} ${money(entryDollars(e))}${e.notes ? ` — "${e.notes}"` : ''}`
+      `    - ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} (${dow}) ${DEPT_BY_ID[e.department_id].short}/${e.shrink_category ?? 'uncategorized'} ${e.item_name} ×${e.calculated_shrink_qty} ${money(entryDollars(e))}${e.notes ? ` — "${e.notes}"` : ''}`
     );
   }
 

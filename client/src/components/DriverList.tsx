@@ -6,6 +6,7 @@ const TYPE_BAR: Record<string, string> = {
   forecast: 'bg-warning',
   execution: 'bg-primary',
   external: 'bg-destructive',
+  uncategorized: 'bg-muted-foreground/40',
 };
 
 export function DriverList({

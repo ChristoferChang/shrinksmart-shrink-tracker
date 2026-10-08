@@ -22,19 +22,22 @@ import { fmtClockShort } from '../lib/clock';
 import { recommendAll } from '../lib/markdown';
 import { resolveTiers } from '../lib/markdownConfig';
 import {
+  categorizedSplit,
   dailyDollars,
   entryDollars,
   filterEntries,
   makeRange,
   rankByCategory,
   rankByDepartment,
+  splitByLead,
   totalDollars,
   type RangeKey,
 } from '../lib/rollup';
-import { money, num, signedMoney } from '../lib/format';
+import { money, num, pct, signedMoney } from '../lib/format';
 import type { DepartmentId } from '../lib/types';
 import { KpiStat } from '../components/KpiStat';
 import { DriverList } from '../components/DriverList';
+import { CalculatedTag } from '../components/CalculatedTag';
 
 const RANGE_OPTIONS: { key: RangeKey; label: string }[] = [
   { key: 'today', label: 'Today' },
@@ -65,6 +68,11 @@ export function StoreManagerView() {
   const mdRecs = recommendAll(markdownItemsForStore(), (it) => resolveTiers(it, markdownConfig));
   const recoverable = mdRecs.filter((r) => !markdownTakenFor(r.item.id)).reduce((s, r) => s + r.projectedSaved, 0);
   const actedCount = mdRecs.filter((r) => markdownTakenFor(r.item.id)).length;
+
+  // Categorization engagement — never changes the (calculated) shrink total.
+  const split = categorizedSplit(scoped);
+  const deptSplits = DEPARTMENTS.map((d) => ({ dept: d, split: categorizedSplit(scoped.filter((e) => e.department_id === d.id)) }));
+  const leadSplits = splitByLead(scoped);
 
   const topCat = byCat[0];
 
@@ -130,7 +138,7 @@ export function StoreManagerView() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiStat label="Total shrink $" value={money(total)} sub={`${scoped.length} entries · ${range.label}`} tone="destructive" />
+        <KpiStat label="Total shrink $" value={money(total)} sub={<CalculatedTag />} tone="destructive" />
         <KpiStat label="Top loss driver" value={topCat ? money(topCat.dollars) : '—'} sub={topCat ? topCat.label : 'no data'} tone="warning" />
         <KpiStat label="Markdown $ recoverable" value={money(recoverable)} sub="active recs, not yet taken" tone="success" icon={<TicketPercent className="h-4 w-4" />} />
         <KpiStat label="Markdowns acted" value={`${actedCount}/${mdRecs.length}`} sub="follow-through today" tone={actedCount >= mdRecs.length && mdRecs.length > 0 ? 'success' : 'default'} />
@@ -138,7 +146,7 @@ export function StoreManagerView() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="shadow-sm">
-          <CardHeader className="pb-1"><CardTitle className="text-base">Shrink $ by department</CardTitle></CardHeader>
+          <CardHeader className="pb-1"><CardTitle className="flex items-center justify-between gap-2 text-base">Shrink $ by department <CalculatedTag /></CardTitle></CardHeader>
           <CardContent>
             {deptChartData.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">No shrink logged in this period.</p>
@@ -211,6 +219,58 @@ export function StoreManagerView() {
         </Card>
       </div>
 
+      {/* Shrink categorization engagement (never changes the shrink total) */}
+      <Card className="shadow-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            Shrink categorized vs. uncategorized
+            <Badge variant={split.pctCategorized >= 0.8 ? 'secondary' : 'destructive'}>{pct(split.pctCategorized)} categorized</Badge>
+            <span className="ml-auto text-xs font-normal text-muted-foreground">
+              {money(split.uncategorized)} uncategorized — still counted in full
+            </span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-6 lg:grid-cols-2">
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">By department</p>
+            <ul className="space-y-2.5">
+              {deptSplits.map(({ dept, split: s }) => (
+                <li key={dept.id}>
+                  <div className="mb-1 flex items-baseline justify-between text-sm">
+                    <span className="font-medium text-foreground">{dept.short}</span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {s.total > 0 ? pct(s.pctCategorized) : '—'}
+                      {s.uncategorized > 0 ? <span className="text-warning"> · {money(s.uncategorized)} uncat.</span> : null}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-success" style={{ width: `${(s.total > 0 ? s.pctCategorized : 0) * 100}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">By lead</p>
+            <ul className="space-y-2.5">
+              {leadSplits.map((l) => (
+                <li key={l.lead}>
+                  <div className="mb-1 flex items-baseline justify-between text-sm">
+                    <span className="font-medium text-foreground">
+                      {l.lead} <span className="text-xs font-normal text-muted-foreground">· {l.departments.map((d) => DEPT_BY_ID[d].short).join(', ')}</span>
+                    </span>
+                    <span className="tabular-nums text-muted-foreground">{pct(l.pctCategorized)}</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-primary" style={{ width: `${l.pctCategorized * 100}%` }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Markdown follow-through */}
       <Card className="shadow-sm">
         <CardHeader className="flex-row items-center justify-between gap-2 pb-2">
@@ -263,7 +323,7 @@ export function StoreManagerView() {
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-foreground">{e.item_name}</p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {DEPT_BY_ID[e.department_id].short} · {categoryLabel(e.shrink_category)} · {num(e.shrink_qty)} × {money(e.unit_cost, { cents: true })} · {new Date(e.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                        {DEPT_BY_ID[e.department_id].short} · {e.shrink_category ? categoryLabel(e.shrink_category) : 'Uncategorized'} · {num(e.calculated_shrink_qty)} × {money(e.unit_cost, { cents: true })} · {new Date(e.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         {e.notes ? ` · ${e.notes}` : ''}
                       </p>
                     </div>

@@ -1,8 +1,25 @@
 import { categoryLabel, categoryType } from './departments';
+import { DEPT_LEADS } from './catalog';
 import type { DepartmentId, ShrinkEntry } from './types';
 
-export function entryDollars(e: Pick<ShrinkEntry, 'shrink_qty' | 'unit_cost'>): number {
-  return e.shrink_qty * e.unit_cost;
+export const UNCATEGORIZED = 'uncategorized';
+
+export function entryDollars(e: Pick<ShrinkEntry, 'calculated_shrink_value' | 'shrink_qty' | 'unit_cost'>): number {
+  return e.calculated_shrink_value ?? e.shrink_qty * e.unit_cost;
+}
+
+export function isCategorized(e: ShrinkEntry): boolean {
+  return e.shrink_category != null;
+}
+
+function catKey(e: ShrinkEntry): string {
+  return e.shrink_category ?? UNCATEGORIZED;
+}
+function catLabel(e: ShrinkEntry): string {
+  return e.shrink_category ? categoryLabel(e.shrink_category) : 'Uncategorized';
+}
+function catType(e: ShrinkEntry): string {
+  return e.shrink_category ? categoryType(e.shrink_category) : UNCATEGORIZED;
 }
 
 export type RangeKey = 'today' | 'yesterday' | 'this-week' | 'last-week' | 'this-month' | 'last-month' | 'trailing-4w';
@@ -65,7 +82,10 @@ export function filterEntries(entries: ShrinkEntry[], f: EntryFilter): ShrinkEnt
   return entries.filter((x) => {
     if (f.store_id && x.store_id !== f.store_id) return false;
     if (f.department_id && x.department_id !== f.department_id) return false;
-    if (f.category && x.shrink_category !== f.category) return false;
+    if (f.category) {
+      const key = x.shrink_category ?? UNCATEGORIZED;
+      if (key !== f.category) return false;
+    }
     const t = new Date(x.timestamp).getTime();
     return t >= s && t <= e;
   });
@@ -84,22 +104,77 @@ export interface RankedGroup {
   type?: string;
 }
 
-function rankBy(entries: ShrinkEntry[], keyOf: (e: ShrinkEntry) => string, labelOf: (e: ShrinkEntry) => string, typed = false): RankedGroup[] {
+function rankBy(
+  entries: ShrinkEntry[],
+  keyOf: (e: ShrinkEntry) => string,
+  labelOf: (e: ShrinkEntry) => string,
+  typeOf?: (e: ShrinkEntry) => string
+): RankedGroup[] {
   const map = new Map<string, RankedGroup>();
   for (const e of entries) {
     const k = keyOf(e);
-    const g = map.get(k) ?? { key: k, label: labelOf(e), dollars: 0, units: 0, count: 0, type: typed ? categoryType(e.shrink_category) : undefined };
+    const g = map.get(k) ?? { key: k, label: labelOf(e), dollars: 0, units: 0, count: 0, type: typeOf ? typeOf(e) : undefined };
     g.dollars += entryDollars(e);
-    g.units += e.shrink_qty;
+    g.units += e.calculated_shrink_qty;
     g.count += 1;
     map.set(k, g);
   }
   return [...map.values()].sort((a, b) => b.dollars - a.dollars);
 }
 
-export const rankByCategory = (e: ShrinkEntry[]) => rankBy(e, (x) => x.shrink_category, (x) => categoryLabel(x.shrink_category), true);
+export const rankByCategory = (e: ShrinkEntry[]) => rankBy(e, catKey, catLabel, catType);
 export const rankByItem = (e: ShrinkEntry[]) => rankBy(e, (x) => x.item_name, (x) => x.item_name);
 export const rankByDepartment = (e: ShrinkEntry[]) => rankBy(e, (x) => x.department_id, (x) => x.department_id);
+
+// Categorized vs. uncategorized $ split — engagement visibility that never
+// changes the underlying (calculated) shrink total.
+export interface CategorizedSplit {
+  total: number;
+  categorized: number;
+  uncategorized: number;
+  pctCategorized: number;
+  countTotal: number;
+  countUncategorized: number;
+}
+export function categorizedSplit(entries: ShrinkEntry[]): CategorizedSplit {
+  let categorized = 0;
+  let uncategorized = 0;
+  let countUncategorized = 0;
+  for (const e of entries) {
+    const d = entryDollars(e);
+    if (isCategorized(e)) categorized += d;
+    else {
+      uncategorized += d;
+      countUncategorized += 1;
+    }
+  }
+  const total = categorized + uncategorized;
+  return {
+    total,
+    categorized,
+    uncategorized,
+    pctCategorized: total > 0 ? categorized / total : 1,
+    countTotal: entries.length,
+    countUncategorized,
+  };
+}
+
+export interface LeadSplit extends CategorizedSplit {
+  lead: string;
+  departments: DepartmentId[];
+}
+export function splitByLead(entries: ShrinkEntry[]): LeadSplit[] {
+  const byLead = new Map<string, ShrinkEntry[]>();
+  const depts = new Map<string, Set<DepartmentId>>();
+  for (const e of entries) {
+    const lead = DEPT_LEADS[e.department_id];
+    (byLead.get(lead) ?? byLead.set(lead, []).get(lead)!).push(e);
+    (depts.get(lead) ?? depts.set(lead, new Set()).get(lead)!).add(e.department_id);
+  }
+  return [...byLead.entries()]
+    .map(([lead, es]) => ({ lead, departments: [...(depts.get(lead) ?? [])], ...categorizedSplit(es) }))
+    .sort((a, b) => a.pctCategorized - b.pctCategorized);
+}
 
 export interface DayPoint {
   date: string;

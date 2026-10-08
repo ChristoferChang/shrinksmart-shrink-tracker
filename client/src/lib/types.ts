@@ -130,21 +130,40 @@ export interface YieldTrack {
   unit_cost: number;
 }
 
+// A calculated shrink ledger event. Shrink is NOT self-reported — it is
+// computed from the data feeds:
+//   calculated_shrink_qty = received/produced − sold − on_hand (− known waste)
+// The lead optionally ADDS CONTEXT (reason_code + notes/photo); the record
+// exists regardless, so uncategorized shrink can never be hidden.
 export interface ShrinkEntry {
   id: string;
   store_id: string;
   department_id: DepartmentId;
-  shrink_category: string; // reason_code slug
-  reason_code: string;
+  item_name: string;
   product_id?: string;
   ingredient_id?: string;
   markdown_item_id?: string;
-  item_name: string;
-  shrink_qty: number;
+
+  // --- Source feed quantities (POS + inventory/receiving + production) ---
+  received_qty: number; // units received from DC/vendor
+  produced_qty?: number; // units produced where a production feed exists
+  sold_qty: number; // POS units sold
+  on_hand_qty: number; // live on-hand / remaining
+
+  // --- Calculated shrink ---
+  calculated_shrink_qty: number;
   unit_cost: number;
-  timestamp: string; // ISO
-  notes?: string;
+  calculated_shrink_value: number;
+  /** @deprecated alias of calculated_shrink_qty, kept for existing rollups */
+  shrink_qty: number;
+
+  // --- Optional lead-added context (nullable — not required) ---
+  shrink_category: string | null; // reason_code slug, null = uncategorized
+  reason_code: string | null;
+  notes?: string | null;
   photo?: string;
+
+  timestamp: string; // ISO — when the shrink was detected/calculated
 }
 
 // A markdown action the lead took (feeds reconciliation + learning).

@@ -11,7 +11,7 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@databricks/appkit-ui/react';
-import { ClipboardList, ListChecks, Plus, TicketPercent, TriangleAlert, CalendarClock, SlidersHorizontal } from 'lucide-react';
+import { ClipboardList, ListChecks, Inbox, TicketPercent, TriangleAlert, CalendarClock, SlidersHorizontal, Plus, Check } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
 import { DEPT_BY_ID, categoryLabel } from '../lib/departments';
 import { PRODUCTS, SCHEDULES, YIELD_TRACKS } from '../lib/catalog';
@@ -20,18 +20,20 @@ import { buildPrepPlan } from '../lib/prep';
 import { buildPaceAlerts } from '../lib/pace';
 import { recommendAll } from '../lib/markdown';
 import { resolveTiers } from '../lib/markdownConfig';
-import { entryDollars, filterEntries, makeRange, rankByCategory, totalDollars } from '../lib/rollup';
+import { categorizedSplit, entryDollars, filterEntries, isCategorized, makeRange, totalDollars } from '../lib/rollup';
 import { money, num, pct } from '../lib/format';
-import type { DepartmentId } from '../lib/types';
+import type { DepartmentId, ShrinkEntry } from '../lib/types';
 import { PrepChecklist } from '../components/PrepChecklist';
 import { PaceAlertCard } from '../components/PaceAlertCard';
 import { MarkdownCard } from '../components/MarkdownCard';
-import { ShrinkLogSheet } from '../components/ShrinkLogSheet';
+import { AddContextSheet } from '../components/AddContextSheet';
+import { CalculatedTag } from '../components/CalculatedTag';
 
 export function DeptLeadView() {
   const { deptId } = useParams();
   const { shrinkEntries, storeId, currentStore, markdownItemsForStore, markdownConfig } = useAppStore();
-  const [logOpen, setLogOpen] = useState(false);
+  const [contextEntry, setContextEntry] = useState<ShrinkEntry | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const dept = deptId ? DEPT_BY_ID[deptId as DepartmentId] : undefined;
 
   const products = useMemo(() => (dept ? PRODUCTS.filter((p) => p.department_id === dept.id) : []), [dept]);
@@ -48,11 +50,16 @@ export function DeptLeadView() {
 
   if (!dept) return <Navigate to="/" replace />;
 
-  // Plan vs produced vs sold vs lost (BOM departments have unit-level data)
+  function openContext(entry: ShrinkEntry) {
+    setContextEntry(entry);
+    setSheetOpen(true);
+  }
+
   const forecast = products.reduce((s, p) => s + p.dayparts.reduce((a, d) => a + d.forecasted_qty, 0), 0);
   const sold = products.reduce((s, p) => s + p.dayparts.reduce((a, d) => a + d.sold_qty, 0), 0);
   const lost = totalDollars(todayShrink);
-  const topCat = rankByCategory(todayShrink)[0];
+  const split = categorizedSplit(todayShrink);
+  const needsReview = [...todayShrink].filter((e) => !isCategorized(e)).sort((a, b) => entryDollars(b) - entryDollars(a));
   const schedule = SCHEDULES.filter((s) => s.department_id === (dept.id as 'meat' | 'seafood' | 'produce'));
   const yields = YIELD_TRACKS.filter((y) => y.department_id === dept.id);
 
@@ -65,20 +72,15 @@ export function DeptLeadView() {
             <Badge variant="secondary">{currentStore.name}</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · prep plan,
-            pace & markdowns
+            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · prep,
+            pace, markdowns & auto-detected shrink
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link to={`/settings/${dept.id}`}>
-            <Button variant="outline" size="lg" className="h-12 gap-2">
-              <SlidersHorizontal className="h-4 w-4" /> Markdown settings
-            </Button>
-          </Link>
-          <Button size="lg" className="h-12 gap-2" onClick={() => setLogOpen(true)}>
-            <Plus className="h-5 w-5" /> Log shrink
+        <Link to={`/settings/${dept.id}`}>
+          <Button variant="outline" size="lg" className="h-12 gap-2">
+            <SlidersHorizontal className="h-4 w-4" /> Markdown settings
           </Button>
-        </div>
+        </Link>
       </div>
 
       {/* Plan vs produced vs sold vs lost */}
@@ -89,7 +91,7 @@ export function DeptLeadView() {
               { label: 'Planned', value: num(forecast), sub: 'units today', dot: 'bg-muted-foreground/40' },
               { label: 'Produced', value: num(forecast), sub: 'to plan', dot: 'bg-primary/70' },
               { label: 'Sold so far', value: num(sold), sub: `${pct(forecast ? sold / forecast : 0)} of plan`, dot: 'bg-success' },
-              { label: 'Lost', value: money(lost), sub: `${todayShrink.length} entries`, dot: 'bg-destructive' },
+              { label: 'Lost (shrink)', value: money(lost), sub: 'calculated', dot: 'bg-destructive', calc: true },
             ].map((c) => (
               <div key={c.label} className="p-4">
                 <div className="flex items-center gap-2">
@@ -97,14 +99,56 @@ export function DeptLeadView() {
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{c.label}</p>
                 </div>
                 <p className="mt-1 text-xl font-bold tabular-nums text-foreground">{c.value}</p>
-                <p className="text-xs text-muted-foreground">{c.sub}</p>
+                {c.calc ? <CalculatedTag className="mt-1" /> : <p className="text-xs text-muted-foreground">{c.sub}</p>}
               </div>
             ))}
           </CardContent>
         </Card>
       ) : null}
 
-      {/* Markdown recommendations — time-critical, surfaced first */}
+      {/* Needs Review — auto-detected, already-quantified shrink awaiting context */}
+      <Card className="shadow-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            <Inbox className="h-4 w-4 text-primary" /> Needs review
+            {needsReview.length > 0 ? <Badge variant="secondary">{needsReview.length}</Badge> : null}
+            <CalculatedTag className="ml-auto" />
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="mb-3 text-sm text-muted-foreground">
+            Shrink detected automatically from POS + inventory. Add a reason so the team can act — it's counted either
+            way.
+          </p>
+          {needsReview.length === 0 ? (
+            <Empty>
+              <EmptyTitle>All caught up</EmptyTitle>
+              <EmptyDescription>Every detected shrink event today has context. Uncategorized items would appear here.</EmptyDescription>
+            </Empty>
+          ) : (
+            <ul className="space-y-2">
+              {needsReview.map((e) => (
+                <li key={e.id} className="flex items-center justify-between gap-3 rounded-lg border border-dashed p-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">{e.item_name}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {num(e.produced_qty ?? e.received_qty)} in − {num(e.sold_qty)} sold − {num(e.on_hand_qty)} on hand ={' '}
+                      <span className="font-semibold text-destructive">
+                        {num(e.calculated_shrink_qty)} units · {money(entryDollars(e), { cents: true })}
+                      </span>
+                    </p>
+                  </div>
+                  <Button size="sm" className="h-9 shrink-0 gap-1" onClick={() => openContext(e)}>
+                    <Plus className="h-4 w-4" /> Add context
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Markdown recommendations */}
       {markdownRecs.length > 0 ? (
         <section className="space-y-3">
           <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
@@ -162,9 +206,7 @@ export function DeptLeadView() {
                     <p className="text-sm font-medium text-foreground">{t.label}</p>
                     <p className="text-xs text-muted-foreground">{t.detail}</p>
                   </div>
-                  <Badge variant="secondary" className="shrink-0">
-                    by {fmtClock(t.readyByHour)}
-                  </Badge>
+                  <Badge variant="secondary" className="shrink-0">by {fmtClock(t.readyByHour)}</Badge>
                 </li>
               ))}
             </ul>
@@ -187,52 +229,62 @@ export function DeptLeadView() {
         </Card>
       ) : null}
 
-      {/* End-of-day reconciliation + today's logged shrink */}
+      {/* Full calculated shrink ledger for today */}
       <Card className="shadow-sm">
         <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <ClipboardList className="h-4 w-4" /> Today's logged shrink
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            <ClipboardList className="h-4 w-4" /> Shrink ledger — today
+            <CalculatedTag className="ml-auto" />
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {products.length > 0 ? (
-            <p className="mb-3 text-sm text-muted-foreground">
-              {topCat ? (
-                <>Largest driver so far: <span className="font-medium text-foreground">{topCat.label}</span> ({money(topCat.dollars)}).</>
-              ) : (
-                'No shrink logged yet today — reconcile produced vs. sold as the shift closes.'
-              )}
-            </p>
-          ) : null}
+          <p className="mb-3 text-sm text-muted-foreground">
+            {money(lost)} total · {pct(split.pctCategorized)} categorized · {split.countUncategorized} uncategorized still
+            counted in full.
+          </p>
           {todayShrink.length === 0 ? (
             <Empty>
-              <EmptyTitle>Nothing logged yet</EmptyTitle>
-              <EmptyDescription>Tap “Log shrink” to record a loss — it takes seconds.</EmptyDescription>
+              <EmptyTitle>No shrink detected today</EmptyTitle>
+              <EmptyDescription>Calculated events will appear here as POS + inventory data comes in.</EmptyDescription>
             </Empty>
           ) : (
             <ul className="divide-y">
               {[...todayShrink]
                 .sort((a, b) => +new Date(b.timestamp) - +new Date(a.timestamp))
-                .map((e) => (
-                  <li key={e.id} className="flex items-center justify-between gap-3 py-2.5">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{e.item_name}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {categoryLabel(e.shrink_category)} · {num(e.shrink_qty)} × {money(e.unit_cost, { cents: true })} ·{' '}
-                        {new Date(e.timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm font-semibold tabular-nums text-destructive">
-                      {money(entryDollars(e), { cents: true })}
-                    </span>
-                  </li>
-                ))}
+                .map((e) => {
+                  const categorized = isCategorized(e);
+                  return (
+                    <li key={e.id}>
+                      <button
+                        type="button"
+                        onClick={() => openContext(e)}
+                        className="flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-accent/30"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-foreground">{e.item_name}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {categorized ? (
+                              <span className="inline-flex items-center gap-1 text-success"><Check className="h-3 w-3" /> {categoryLabel(e.shrink_category!)}</span>
+                            ) : (
+                              <span className="text-warning">Uncategorized — tap to add context</span>
+                            )}
+                            {' · '}
+                            {new Date(e.timestamp).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-sm font-semibold tabular-nums text-destructive">
+                          {money(entryDollars(e), { cents: true })}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
             </ul>
           )}
         </CardContent>
       </Card>
 
-      <ShrinkLogSheet open={logOpen} onOpenChange={setLogOpen} departmentId={dept.id} />
+      <AddContextSheet open={sheetOpen} onOpenChange={setSheetOpen} entry={contextEntry} departmentId={dept.id} />
     </div>
   );
 }
