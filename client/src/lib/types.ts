@@ -30,7 +30,10 @@ export interface CenterProduct extends SupplierAttribution {
   id: string;
   name: string;
   unit_cost: number;
-  pull_category: string; // canned goods / snacks / health & beauty / beverages
+  pull_category: string; // bread / dairy / snacks / beverages / canned goods / health & beauty
+  /** relative pull frequency — short-dated bread/dairy pull far more often
+   *  than long shelf-life health & beauty */
+  pull_weight: number;
 }
 
 export type CategoryType = 'forecast' | 'execution' | 'external';

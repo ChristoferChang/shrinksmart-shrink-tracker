@@ -30,6 +30,10 @@ export const SUPPLIERS: Supplier[] = [
   { id: 'snacknation', name: 'SnackNation', brand: 'CrispClub' },
   { id: 'wellbeing', name: 'WellBeing Brands', brand: 'PureCare' },
   { id: 'beverageco', name: 'BeverageCo', brand: 'FizzUp' },
+  // Center Store DSD (direct-store-delivery) vendors
+  { id: 'sunrise', name: 'Sunrise Baking Co', brand: 'Sunrise' },
+  { id: 'goldenloaf', name: 'Golden Loaf', brand: 'Golden Loaf' },
+  { id: 'dairyvalley', name: 'Dairy Valley', brand: 'Dairy Valley' },
 ];
 export const SUPPLIER_BY_ID: Record<string, Supplier> = Object.fromEntries(SUPPLIERS.map((s) => [s.id, s]));
 
@@ -298,17 +302,35 @@ export const FRESH_ITEMS: Record<'meat' | 'seafood' | 'produce', FreshItem[]> = 
 };
 
 // ---- Center Store packaged goods (no prep/forecast cycle) --------------
-export const CENTER_CATEGORIES = ['Canned goods', 'Snacks', 'Health & Beauty', 'Beverages'] as const;
+// Ordered roughly by how often product gets pulled on an expiration walk:
+// short-dated DSD bread & dairy pull constantly; health & beauty rarely.
+export const CENTER_CATEGORIES = ['Bread', 'Dairy', 'Snacks', 'Beverages', 'Canned goods', 'Health & Beauty'] as const;
 export const CENTER_PRODUCTS: CenterProduct[] = [
-  { id: 'cs-soup', name: 'Canned Soup', unit_cost: 1.29, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Canned Soup' },
-  { id: 'cs-sauce', name: 'Pasta Sauce', unit_cost: 1.89, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Pasta Sauce' },
-  { id: 'cs-beans', name: 'Canned Beans', unit_cost: 0.99, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Canned Beans' },
-  { id: 'cs-chips', name: 'Potato Chips', unit_cost: 2.49, pull_category: 'Snacks', supplier_id: 'snacknation', product_group: 'Potato Chips' },
-  { id: 'cs-granola', name: 'Granola Bars', unit_cost: 3.29, pull_category: 'Snacks', supplier_id: 'snacknation', product_group: 'Granola Bars' },
-  { id: 'cs-shampoo', name: 'Shampoo', unit_cost: 4.99, pull_category: 'Health & Beauty', supplier_id: 'wellbeing', product_group: 'Shampoo' },
-  { id: 'cs-vitamins', name: 'Multivitamins', unit_cost: 8.99, pull_category: 'Health & Beauty', supplier_id: 'wellbeing', product_group: 'Vitamins' },
-  { id: 'cs-juice', name: 'Bottled Juice', unit_cost: 2.79, pull_category: 'Beverages', supplier_id: 'beverageco', product_group: 'Bottled Juice' },
-  { id: 'cs-sports', name: 'Sports Drink', unit_cost: 1.99, pull_category: 'Beverages', supplier_id: 'beverageco', product_group: 'Sports Drink' },
+  // Bread — vendor/DSD bread lives in center store aisles, pulled the most
+  { id: 'cs-wheat', name: 'Wheat Sandwich Bread', unit_cost: 2.49, pull_category: 'Bread', supplier_id: 'sunrise', product_group: 'Sandwich Bread', pull_weight: 10 },
+  { id: 'cs-white', name: 'White Sandwich Bread', unit_cost: 2.29, pull_category: 'Bread', supplier_id: 'goldenloaf', product_group: 'Sandwich Bread', pull_weight: 9 },
+  { id: 'cs-bagels', name: 'Bagels (6 ct)', unit_cost: 3.49, pull_category: 'Bread', supplier_id: 'sunrise', product_group: 'Bagels', pull_weight: 7 },
+  { id: 'cs-buns', name: 'Hamburger Buns', unit_cost: 1.99, pull_category: 'Bread', supplier_id: 'goldenloaf', product_group: 'Buns', pull_weight: 6 },
+  { id: 'cs-tortilla', name: 'Flour Tortillas', unit_cost: 2.79, pull_category: 'Bread', supplier_id: 'sunrise', product_group: 'Tortillas', pull_weight: 5 },
+  // Dairy / anything with milk — short code dates, pulled often
+  { id: 'cs-milk', name: 'Whole Milk (gal)', unit_cost: 3.49, pull_category: 'Dairy', supplier_id: 'dairyvalley', product_group: 'Milk', pull_weight: 9 },
+  { id: 'cs-2milk', name: '2% Milk (gal)', unit_cost: 3.49, pull_category: 'Dairy', supplier_id: 'dairyvalley', product_group: 'Milk', pull_weight: 8 },
+  { id: 'cs-yogurt', name: 'Greek Yogurt', unit_cost: 1.29, pull_category: 'Dairy', supplier_id: 'dairyvalley', product_group: 'Yogurt', pull_weight: 7 },
+  { id: 'cs-creamer', name: 'Coffee Creamer', unit_cost: 2.99, pull_category: 'Dairy', supplier_id: 'dairyvalley', product_group: 'Creamer', pull_weight: 6 },
+  { id: 'cs-cheese', name: 'Shredded Cheese', unit_cost: 3.19, pull_category: 'Dairy', supplier_id: 'dairyvalley', product_group: 'Cheese', pull_weight: 5 },
+  // Snacks — moderate
+  { id: 'cs-chips', name: 'Potato Chips', unit_cost: 2.49, pull_category: 'Snacks', supplier_id: 'snacknation', product_group: 'Potato Chips', pull_weight: 3 },
+  { id: 'cs-granola', name: 'Granola Bars', unit_cost: 3.29, pull_category: 'Snacks', supplier_id: 'snacknation', product_group: 'Granola Bars', pull_weight: 2.5 },
+  // Beverages — moderate
+  { id: 'cs-juice', name: 'Bottled Juice', unit_cost: 2.79, pull_category: 'Beverages', supplier_id: 'beverageco', product_group: 'Bottled Juice', pull_weight: 3 },
+  { id: 'cs-sports', name: 'Sports Drink', unit_cost: 1.99, pull_category: 'Beverages', supplier_id: 'beverageco', product_group: 'Sports Drink', pull_weight: 2 },
+  // Canned goods — long shelf life, pulled infrequently
+  { id: 'cs-soup', name: 'Canned Soup', unit_cost: 1.29, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Canned Soup', pull_weight: 1 },
+  { id: 'cs-sauce', name: 'Pasta Sauce', unit_cost: 1.89, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Pasta Sauce', pull_weight: 0.8 },
+  { id: 'cs-beans', name: 'Canned Beans', unit_cost: 0.99, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Canned Beans', pull_weight: 0.8 },
+  // Health & Beauty — very long shelf life, rarely pulled (lowest)
+  { id: 'cs-shampoo', name: 'Shampoo', unit_cost: 4.99, pull_category: 'Health & Beauty', supplier_id: 'wellbeing', product_group: 'Shampoo', pull_weight: 0.3 },
+  { id: 'cs-vitamins', name: 'Multivitamins', unit_cost: 8.99, pull_category: 'Health & Beauty', supplier_id: 'wellbeing', product_group: 'Vitamins', pull_weight: 0.3 },
 ].map(attachSupplier);
 export const CENTER_PRODUCT_BY_ID: Record<string, CenterProduct> = Object.fromEntries(CENTER_PRODUCTS.map((p) => [p.id, p]));
 
@@ -438,6 +460,16 @@ function makeRng(seed: number) {
 }
 const pick = <T>(rng: () => number, arr: T[]) => arr[Math.floor(rng() * arr.length)];
 const between = (rng: () => number, lo: number, hi: number) => lo + rng() * (hi - lo);
+// Frequency-weighted pick (short-dated items get pulled far more often).
+function weightedPick<T extends { pull_weight: number }>(rng: () => number, arr: T[]): T {
+  const total = arr.reduce((s, i) => s + i.pull_weight, 0);
+  let r = rng() * total;
+  for (const i of arr) {
+    r -= i.pull_weight;
+    if (r <= 0) return i;
+  }
+  return arr[arr.length - 1];
+}
 
 const HISTORY_DAYS = 56; // ~8 weeks — covers the 6-week trend + month-over-month
 
@@ -658,13 +690,15 @@ export function seedShrinkEntries(): ShrinkEntry[] {
 
       // ---- Center Store expiration-walk pulls (logged, not calculated) ----
       const ASSOCIATES = ['A. Reyes', 'T. Nguyen', 'M. Patel', 'S. Cole'];
-      const nPulls = 1 + Math.floor(rng() * 3);
+      const nPulls = 3 + Math.floor(rng() * 4);
       for (let p = 0; p < nPulls; p++) {
-        const item = pick(rng, CENTER_PRODUCTS);
+        const item = weightedPick(rng, CENTER_PRODUCTS); // short-dated bread/dairy dominate
+        const cat = item.pull_category;
+        const perishable = cat === 'Bread' || cat === 'Dairy';
         const ts = new Date(day);
         ts.setHours(8 + Math.floor(rng() * 11), Math.floor(rng() * 60), 0, 0);
-        const bevBoost = item.pull_category === 'Beverages' ? 1.6 : 1; // date-sensitive
-        const loc: PullLocation = item.pull_category === 'Beverages' ? 'cooler' : rng() > 0.7 ? 'backroom' : 'shelf';
+        const qty = cat === 'Health & Beauty' ? 1 : perishable ? Math.round(between(rng, 2, 6) * scale) : Math.round(between(rng, 1, 3) * scale);
+        const loc: PullLocation = cat === 'Dairy' || cat === 'Beverages' ? 'cooler' : rng() > 0.75 ? 'backroom' : 'shelf';
         entries.push(
           makeEvent(
             id(),
@@ -674,14 +708,14 @@ export function seedShrinkEntries(): ShrinkEntry[] {
               item_name: item.name,
               supplier_id: item.supplier_id,
               product_group: item.product_group,
-              shrink: Math.max(1, Math.round(between(rng, 1, 4) * scale * bevBoost)),
+              shrink: Math.max(1, qty),
               unit_cost: item.unit_cost,
               category: 'expiration',
               logged: true,
               pull_location: loc,
-              pull_category: item.pull_category,
+              pull_category: cat,
               logged_by: pick(rng, ASSOCIATES),
-              notes: isToday && rng() > 0.7 ? 'End-cap display, past date' : null,
+              notes: isToday && rng() > 0.6 ? (perishable ? 'Past code date on the DSD rack' : 'End-cap display, past date') : null,
               ts: ts.toISOString(),
             },
             rng
