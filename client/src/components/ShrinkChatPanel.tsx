@@ -33,7 +33,7 @@ function answerText(data: unknown): string {
 }
 
 export function ShrinkChatPanel() {
-  const { shrinkEntries, markdownItems, storeId, currentStore } = useAppStore();
+  const { shrinkEntries, markdownItems, markdownConfig, storeId, currentStore } = useAppStore();
   const location = useLocation();
   const lockDept = deptFromPath(location.pathname);
   const isMobile = useIsMobile();
@@ -61,6 +61,7 @@ export function ShrinkChatPanel() {
     const context = buildContext({
       entries: shrinkEntries,
       markdownItems,
+      markdownConfig,
       storeId,
       storeName: `${currentStore.name} (${currentStore.city})`,
       lockDept,

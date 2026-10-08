@@ -1,5 +1,5 @@
 import { nowHourDecimal } from './clock';
-import type { MarkdownItem } from './types';
+import type { MarkdownItem, MarkdownTier } from './types';
 
 export type MarkdownUrgency = 'ok' | 'soon' | 'now' | 'risk';
 
@@ -23,14 +23,14 @@ export interface MarkdownRec {
 // Work backward from the sell-by cutoff: find the LOWEST discount tier whose
 // typical sell-through velocity can still clear the remaining units in the
 // time left, and the latest time that markdown must start.
-export function recommendMarkdown(item: MarkdownItem): MarkdownRec {
+export function recommendMarkdown(item: MarkdownItem, tiers: MarkdownTier[]): MarkdownRec {
   const now = nowHourDecimal();
   const cutoff = Math.min(item.shelf_life_cutoff_hour, item.close_hour);
   const hoursLeft = Math.max(0, cutoff - now);
   const qty = item.qty_remaining;
 
-  const paid = item.markdown_tiers.find((t) => t.pct === 0);
-  const discountTiers = item.markdown_tiers.filter((t) => t.pct > 0).sort((a, b) => a.pct - b.pct);
+  const paid = tiers.find((t) => t.pct === 0);
+  const discountTiers = tiers.filter((t) => t.pct > 0).sort((a, b) => a.pct - b.pct);
 
   // Will it clear at full price before cutoff? If so, no markdown needed yet.
   const fullVel = paid?.velocity ?? 0.1;
@@ -127,10 +127,10 @@ function buildRationale(a: {
   return `${a.qty} units need ~${hrs} to sell at ${a.chosenPct}%-off velocity, so markdown must start by the time below to clear by cutoff.`;
 }
 
-export function recommendAll(items: MarkdownItem[]): MarkdownRec[] {
+export function recommendAll(items: MarkdownItem[], resolve: (item: MarkdownItem) => MarkdownTier[]): MarkdownRec[] {
   return items
     .filter((i) => i.qty_remaining > 0)
-    .map(recommendMarkdown)
+    .map((i) => recommendMarkdown(i, resolve(i)))
     .sort((a, b) => urgencyRank(b.urgency) - urgencyRank(a.urgency) || a.minutesUntilStart - b.minutesUntilStart);
 }
 

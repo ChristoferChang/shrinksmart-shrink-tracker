@@ -2,6 +2,7 @@ import { DEPARTMENTS, DEPT_BY_ID } from './departments';
 import { fmtClock, fmtClockShort, nowHourDecimal, STORE_CLOSE_HOUR } from './clock';
 import { buildPaceAlerts, productPaceSummary } from './pace';
 import { recommendAll } from './markdown';
+import { resolveTiers } from './markdownConfig';
 import {
   byWeekday,
   filterEntries,
@@ -11,12 +12,13 @@ import {
   totalDollars,
   entryDollars,
 } from './rollup';
-import type { DepartmentId, MarkdownItem, ShrinkEntry } from './types';
+import type { DepartmentId, MarkdownConfigState, MarkdownItem, ShrinkEntry } from './types';
 import { money } from './format';
 
 export interface ChatContextArgs {
   entries: ShrinkEntry[];
   markdownItems: MarkdownItem[];
+  markdownConfig: MarkdownConfigState;
   storeId: string;
   storeName: string;
   lockDept?: DepartmentId;
@@ -89,7 +91,7 @@ export function buildContext(a: ChatContextArgs): string {
 
   // Markdown recommendations
   const mdItems = a.markdownItems.filter((m) => m.store_id === a.storeId && (!a.lockDept || m.department_id === a.lockDept));
-  const recs = recommendAll(mdItems);
+  const recs = recommendAll(mdItems, (it) => resolveTiers(it, a.markdownConfig));
   lines.push('ACTIVE MARKDOWN RECOMMENDATIONS (prevent close-of-day shrink):');
   if (recs.length === 0) lines.push('  (none)');
   for (const r of recs) {

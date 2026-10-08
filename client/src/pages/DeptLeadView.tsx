@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Navigate, useParams } from 'react-router';
+import { Link, Navigate, useParams } from 'react-router';
 import {
   Badge,
   Button,
@@ -11,7 +11,7 @@ import {
   EmptyDescription,
   EmptyTitle,
 } from '@databricks/appkit-ui/react';
-import { ClipboardList, ListChecks, Plus, TicketPercent, TriangleAlert, CalendarClock } from 'lucide-react';
+import { ClipboardList, ListChecks, Plus, TicketPercent, TriangleAlert, CalendarClock, SlidersHorizontal } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
 import { DEPT_BY_ID, categoryLabel } from '../lib/departments';
 import { PRODUCTS, SCHEDULES, YIELD_TRACKS } from '../lib/catalog';
@@ -19,6 +19,7 @@ import { fmtClock } from '../lib/clock';
 import { buildPrepPlan } from '../lib/prep';
 import { buildPaceAlerts } from '../lib/pace';
 import { recommendAll } from '../lib/markdown';
+import { resolveTiers } from '../lib/markdownConfig';
 import { entryDollars, filterEntries, makeRange, rankByCategory, totalDollars } from '../lib/rollup';
 import { money, num, pct } from '../lib/format';
 import type { DepartmentId } from '../lib/types';
@@ -29,7 +30,7 @@ import { ShrinkLogSheet } from '../components/ShrinkLogSheet';
 
 export function DeptLeadView() {
   const { deptId } = useParams();
-  const { shrinkEntries, storeId, currentStore, markdownItemsForStore } = useAppStore();
+  const { shrinkEntries, storeId, currentStore, markdownItemsForStore, markdownConfig } = useAppStore();
   const [logOpen, setLogOpen] = useState(false);
   const dept = deptId ? DEPT_BY_ID[deptId as DepartmentId] : undefined;
 
@@ -37,8 +38,8 @@ export function DeptLeadView() {
   const prepPlan = useMemo(() => (dept ? buildPrepPlan(dept.id) : []), [dept]);
   const paceAlerts = useMemo(() => (dept ? buildPaceAlerts(dept.id) : []), [dept]);
   const markdownRecs = useMemo(
-    () => (dept ? recommendAll(markdownItemsForStore(dept.id)) : []),
-    [dept, markdownItemsForStore]
+    () => (dept ? recommendAll(markdownItemsForStore(dept.id), (it) => resolveTiers(it, markdownConfig)) : []),
+    [dept, markdownItemsForStore, markdownConfig]
   );
   const todayShrink = useMemo(
     () => (dept ? filterEntries(shrinkEntries, { store_id: storeId, department_id: dept.id, range: makeRange('today') }) : []),
@@ -68,9 +69,16 @@ export function DeptLeadView() {
             pace & markdowns
           </p>
         </div>
-        <Button size="lg" className="h-12 gap-2" onClick={() => setLogOpen(true)}>
-          <Plus className="h-5 w-5" /> Log shrink
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link to={`/settings/${dept.id}`}>
+            <Button variant="outline" size="lg" className="h-12 gap-2">
+              <SlidersHorizontal className="h-4 w-4" /> Markdown settings
+            </Button>
+          </Link>
+          <Button size="lg" className="h-12 gap-2" onClick={() => setLogOpen(true)}>
+            <Plus className="h-5 w-5" /> Log shrink
+          </Button>
+        </div>
       </div>
 
       {/* Plan vs produced vs sold vs lost */}

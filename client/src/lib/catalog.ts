@@ -1,7 +1,9 @@
 import { DEPARTMENTS, DEPT_BY_ID } from './departments';
 import type {
   Ingredient,
+  MarkdownConfigState,
   MarkdownItem,
+  MarkdownOutcome,
   PrepWindow,
   Product,
   ShrinkEntry,
@@ -235,133 +237,92 @@ export const YIELD_TRACKS: YieldTrack[] = [
 ];
 
 // ---- Markdown items (live, store-1288) ---------------------------------
+// Discount-tier velocities are NOT hardcoded here — they are derived from the
+// configurable Markdown Settings (hours-to-sell-through ÷ reference_qty).
 export const MARKDOWN_ITEMS: MarkdownItem[] = [
-  {
-    id: 'md-deli-tender',
-    store_id: PRIMARY_STORE,
-    department_id: 'deli',
-    name: 'Chicken Tender Sub (grab & go)',
-    product_id: 'deli-tender',
-    unit_price: 6.99,
-    unit_cost: 2.8,
-    qty_remaining: 5,
-    close_hour: 20,
-    shelf_life_cutoff_hour: 20,
-    markdown_tiers: [
-      { pct: 0, velocity: 1.1 },
-      { pct: 20, velocity: 1.9 },
-      { pct: 25, velocity: 2.2 },
-      { pct: 30, velocity: 2.8 },
-      { pct: 50, velocity: 4.0 },
-    ],
-  },
-  {
-    id: 'md-deli-italian',
-    store_id: PRIMARY_STORE,
-    department_id: 'deli',
-    name: 'Italian Sub (grab & go)',
-    product_id: 'deli-italian',
-    unit_price: 7.49,
-    unit_cost: 3.1,
-    qty_remaining: 8,
-    close_hour: 20,
-    shelf_life_cutoff_hour: 20,
-    markdown_tiers: [
-      { pct: 0, velocity: 1.3 },
-      { pct: 20, velocity: 2.1 },
-      { pct: 25, velocity: 2.4 },
-      { pct: 30, velocity: 3.0 },
-      { pct: 50, velocity: 4.3 },
-    ],
-  },
-  {
-    id: 'md-deli-turkey',
-    store_id: PRIMARY_STORE,
-    department_id: 'deli',
-    name: 'Sliced turkey (deli case · sell-by today)',
-    unit_price: 8.99,
-    unit_cost: 4.5,
-    qty_remaining: 4,
-    close_hour: 20,
-    shelf_life_cutoff_hour: 19,
-    markdown_tiers: [
-      { pct: 0, velocity: 0.8 },
-      { pct: 20, velocity: 1.3 },
-      { pct: 30, velocity: 1.8 },
-      { pct: 50, velocity: 2.6 },
-    ],
-  },
-  {
-    id: 'md-bak-sourdough',
-    store_id: PRIMARY_STORE,
-    department_id: 'bakery',
-    name: 'Artisan sourdough (day-old)',
-    product_id: 'bak-sourdough',
-    unit_price: 4.99,
-    unit_cost: 1.4,
-    qty_remaining: 11,
-    close_hour: 20,
-    shelf_life_cutoff_hour: 20,
-    markdown_tiers: [
-      { pct: 0, velocity: 0.9 },
-      { pct: 25, velocity: 1.6 },
-      { pct: 35, velocity: 2.2 },
-      { pct: 50, velocity: 3.0 },
-    ],
-    note: 'History: 25% off clears ~60% of units by close — 35% clears ~90%.',
-  },
-  {
-    id: 'md-meat-ribeye',
-    store_id: PRIMARY_STORE,
-    department_id: 'meat',
-    name: 'Ribeye steak (sell-by today)',
-    unit_price: 15.99,
-    unit_cost: 9.5,
-    qty_remaining: 6,
-    close_hour: 20,
-    shelf_life_cutoff_hour: 20,
-    markdown_tiers: [
-      { pct: 0, velocity: 0.7 },
-      { pct: 20, velocity: 1.1 },
-      { pct: 30, velocity: 1.6 },
-      { pct: 50, velocity: 2.4 },
-    ],
-  },
-  {
-    id: 'md-sea-salmon',
-    store_id: PRIMARY_STORE,
-    department_id: 'seafood',
-    name: 'Atlantic salmon (sell-by 6:00 PM)',
-    unit_price: 12.99,
-    unit_cost: 7.5,
-    qty_remaining: 5,
-    close_hour: 20,
-    shelf_life_cutoff_hour: 18,
-    markdown_tiers: [
-      { pct: 0, velocity: 0.9 },
-      { pct: 20, velocity: 1.4 },
-      { pct: 30, velocity: 1.9 },
-      { pct: 50, velocity: 2.7 },
-    ],
-  },
-  {
-    id: 'md-prod-straw',
-    store_id: PRIMARY_STORE,
-    department_id: 'produce',
-    name: 'Strawberries 1 lb (ripeness)',
-    unit_price: 3.99,
-    unit_cost: 1.6,
-    qty_remaining: 14,
-    close_hour: 20,
-    shelf_life_cutoff_hour: 20,
-    markdown_tiers: [
-      { pct: 0, velocity: 1.4 },
-      { pct: 20, velocity: 2.2 },
-      { pct: 30, velocity: 2.9 },
-      { pct: 50, velocity: 4.0 },
-    ],
-  },
+  { id: 'md-deli-tender', store_id: PRIMARY_STORE, department_id: 'deli', name: 'Chicken Tender Sub (grab & go)', product_id: 'deli-tender', unit_price: 6.99, unit_cost: 2.8, qty_remaining: 5, close_hour: 20, shelf_life_cutoff_hour: 20, full_price_velocity: 1.1, reference_qty: 5 },
+  { id: 'md-deli-italian', store_id: PRIMARY_STORE, department_id: 'deli', name: 'Italian Sub (grab & go)', product_id: 'deli-italian', unit_price: 7.49, unit_cost: 3.1, qty_remaining: 8, close_hour: 20, shelf_life_cutoff_hour: 20, full_price_velocity: 1.3, reference_qty: 8 },
+  { id: 'md-deli-turkey', store_id: PRIMARY_STORE, department_id: 'deli', name: 'Sliced turkey (deli case · sell-by today)', unit_price: 8.99, unit_cost: 4.5, qty_remaining: 4, close_hour: 20, shelf_life_cutoff_hour: 19, full_price_velocity: 0.8, reference_qty: 4 },
+  { id: 'md-bak-sourdough', store_id: PRIMARY_STORE, department_id: 'bakery', name: 'Artisan sourdough (day-old)', product_id: 'bak-sourdough', unit_price: 4.99, unit_cost: 1.4, qty_remaining: 11, close_hour: 20, shelf_life_cutoff_hour: 20, full_price_velocity: 0.9, reference_qty: 11, note: 'History: 25% off clears ~60% of units by close — 35% clears ~90%.' },
+  { id: 'md-meat-ribeye', store_id: PRIMARY_STORE, department_id: 'meat', name: 'Ribeye steak (sell-by today)', unit_price: 15.99, unit_cost: 9.5, qty_remaining: 6, close_hour: 20, shelf_life_cutoff_hour: 20, full_price_velocity: 0.7, reference_qty: 6 },
+  { id: 'md-sea-salmon', store_id: PRIMARY_STORE, department_id: 'seafood', name: 'Atlantic salmon (sell-by 6:00 PM)', unit_price: 12.99, unit_cost: 7.5, qty_remaining: 5, close_hour: 20, shelf_life_cutoff_hour: 18, full_price_velocity: 0.9, reference_qty: 5 },
+  { id: 'md-prod-straw', store_id: PRIMARY_STORE, department_id: 'produce', name: 'Strawberries 1 lb (ripeness)', unit_price: 3.99, unit_cost: 1.6, qty_remaining: 14, close_hour: 20, shelf_life_cutoff_hour: 20, full_price_velocity: 1.4, reference_qty: 14 },
 ];
+
+// Department-level default markdown tiers (hours-to-sell-through a typical lot).
+const DEPT_DEFAULT_TIERS: Record<string, { markdown_pct: number; assumed_hours_to_sell: number }[]> = {
+  deli: [
+    { markdown_pct: 20, assumed_hours_to_sell: 4 },
+    { markdown_pct: 30, assumed_hours_to_sell: 2.5 },
+    { markdown_pct: 50, assumed_hours_to_sell: 1 },
+  ],
+  bakery: [
+    { markdown_pct: 25, assumed_hours_to_sell: 3 },
+    { markdown_pct: 35, assumed_hours_to_sell: 2 },
+    { markdown_pct: 50, assumed_hours_to_sell: 1 },
+  ],
+  meat: [
+    { markdown_pct: 20, assumed_hours_to_sell: 5 },
+    { markdown_pct: 30, assumed_hours_to_sell: 3 },
+    { markdown_pct: 50, assumed_hours_to_sell: 1.5 },
+  ],
+  seafood: [
+    { markdown_pct: 20, assumed_hours_to_sell: 3.5 },
+    { markdown_pct: 30, assumed_hours_to_sell: 2.5 },
+    { markdown_pct: 50, assumed_hours_to_sell: 1.2 },
+  ],
+  produce: [
+    { markdown_pct: 20, assumed_hours_to_sell: 3 },
+    { markdown_pct: 30, assumed_hours_to_sell: 2 },
+    { markdown_pct: 50, assumed_hours_to_sell: 1 },
+  ],
+};
+
+// Item-level overrides seeded for a few Deli items + a Bakery day-old tie-in,
+// to demonstrate items that behave differently from the department default.
+const ITEM_OVERRIDE_SEED: Record<string, { markdown_pct: number; assumed_hours_to_sell: number }[]> = {
+  // Tender subs move fast even at a small discount → tighter curve.
+  'md-deli-tender': [
+    { markdown_pct: 20, assumed_hours_to_sell: 2.5 },
+    { markdown_pct: 30, assumed_hours_to_sell: 1.5 },
+    { markdown_pct: 50, assumed_hours_to_sell: 0.8 },
+  ],
+  'md-deli-italian': [
+    { markdown_pct: 20, assumed_hours_to_sell: 3 },
+    { markdown_pct: 30, assumed_hours_to_sell: 2 },
+    { markdown_pct: 50, assumed_hours_to_sell: 1 },
+  ],
+  // Day-old sourdough is stickier than the bakery default — needs deeper cut.
+  'md-bak-sourdough': [
+    { markdown_pct: 25, assumed_hours_to_sell: 3.5 },
+    { markdown_pct: 35, assumed_hours_to_sell: 2.2 },
+    { markdown_pct: 50, assumed_hours_to_sell: 1.2 },
+  ],
+};
+
+// Seeded observed outcomes (what the app has "learned" from past markdowns),
+// used to surface recalibration suggestions in Markdown Settings.
+export const MARKDOWN_OUTCOMES: MarkdownOutcome[] = [
+  { item_id: 'md-deli-tender', markdown_pct: 20, observed_avg_hours: 1.8, count: 5 },
+  { item_id: 'md-deli-italian', markdown_pct: 30, observed_avg_hours: 1.6, count: 4 },
+  { item_id: 'md-bak-sourdough', markdown_pct: 25, observed_avg_hours: 2.6, count: 6 },
+];
+
+export function initialMarkdownConfig(): MarkdownConfigState {
+  const ts = new Date().toISOString();
+  const departmentDefaults = Object.fromEntries(
+    DEPARTMENTS.map((d) => [
+      d.id,
+      (DEPT_DEFAULT_TIERS[d.id] ?? []).map((t) => ({ ...t, last_updated: ts })),
+    ])
+  ) as MarkdownConfigState['departmentDefaults'];
+
+  const itemOverrides: MarkdownConfigState['itemOverrides'] = {};
+  for (const [itemId, tiers] of Object.entries(ITEM_OVERRIDE_SEED)) {
+    itemOverrides[itemId] = { useDefault: false, tiers: tiers.map((t) => ({ ...t, last_updated: ts })) };
+  }
+  return { departmentDefaults, itemOverrides };
+}
 
 // ---- Seeded shrink history (for rollup + ShrinkChat grounding) ---------
 function makeRng(seed: number) {

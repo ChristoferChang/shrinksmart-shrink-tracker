@@ -1,6 +1,14 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { MARKDOWN_ITEMS, STORES, seedShrinkEntries } from '../lib/catalog';
-import type { DepartmentId, MarkdownAction, MarkdownItem, ShrinkEntry, Store } from '../lib/types';
+import { MARKDOWN_ITEMS, MARKDOWN_OUTCOMES, STORES, initialMarkdownConfig, seedShrinkEntries } from '../lib/catalog';
+import type {
+  DepartmentId,
+  MarkdownAction,
+  MarkdownConfigState,
+  MarkdownItem,
+  MarkdownOutcome,
+  ShrinkEntry,
+  Store,
+} from '../lib/types';
 
 interface NewShrink {
   store_id: string;
@@ -34,6 +42,13 @@ interface AppStore {
   toggleTask: (id: string) => void;
 
   markdownItemsForStore: (dept?: DepartmentId) => MarkdownItem[];
+
+  // Configurable markdown settings (live — edits affect recommendations now)
+  markdownConfig: MarkdownConfigState;
+  markdownOutcomes: MarkdownOutcome[];
+  updateDeptTier: (dept: DepartmentId, pct: number, hours: number) => void;
+  updateItemTier: (itemId: string, pct: number, hours: number) => void;
+  toggleItemUseDefault: (itemId: string) => void;
 }
 
 const Ctx = createContext<AppStore | null>(null);
@@ -44,6 +59,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [markdownItems, setMarkdownItems] = useState<MarkdownItem[]>(() => MARKDOWN_ITEMS.map((m) => ({ ...m })));
   const [markdownActions, setMarkdownActions] = useState<MarkdownAction[]>([]);
   const [checkedTasks, setCheckedTasks] = useState<Set<string>>(() => new Set());
+  const [markdownConfig, setMarkdownConfig] = useState<MarkdownConfigState>(() => initialMarkdownConfig());
 
   const value = useMemo<AppStore>(() => {
     const currentStore = STORES.find((s) => s.id === storeId) ?? STORES[0];
@@ -76,6 +92,52 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       });
     };
 
+    const stamp = () => new Date().toISOString();
+
+    const updateDeptTier = (dept: DepartmentId, pct: number, hours: number) => {
+      setMarkdownConfig((prev) => ({
+        ...prev,
+        departmentDefaults: {
+          ...prev.departmentDefaults,
+          [dept]: (prev.departmentDefaults[dept] ?? []).map((t) =>
+            t.markdown_pct === pct ? { ...t, assumed_hours_to_sell: hours, last_updated: stamp() } : t
+          ),
+        },
+      }));
+    };
+
+    const updateItemTier = (itemId: string, pct: number, hours: number) => {
+      setMarkdownConfig((prev) => {
+        const ov = prev.itemOverrides[itemId];
+        if (!ov) return prev;
+        return {
+          ...prev,
+          itemOverrides: {
+            ...prev.itemOverrides,
+            [itemId]: {
+              ...ov,
+              tiers: ov.tiers.map((t) =>
+                t.markdown_pct === pct ? { ...t, assumed_hours_to_sell: hours, last_updated: stamp() } : t
+              ),
+            },
+          },
+        };
+      });
+    };
+
+    const toggleItemUseDefault = (itemId: string) => {
+      setMarkdownConfig((prev) => {
+        const existing = prev.itemOverrides[itemId];
+        if (existing) {
+          return { ...prev, itemOverrides: { ...prev.itemOverrides, [itemId]: { ...existing, useDefault: !existing.useDefault } } };
+        }
+        const item = MARKDOWN_ITEMS.find((m) => m.id === itemId);
+        if (!item) return prev;
+        const base = (prev.departmentDefaults[item.department_id] ?? []).map((t) => ({ ...t, last_updated: stamp() }));
+        return { ...prev, itemOverrides: { ...prev.itemOverrides, [itemId]: { useDefault: false, tiers: base } } };
+      });
+    };
+
     return {
       storeId,
       setStoreId,
@@ -92,8 +154,13 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       toggleTask,
       markdownItemsForStore: (dept?: DepartmentId) =>
         markdownItems.filter((m) => m.store_id === storeId && (!dept || m.department_id === dept)),
+      markdownConfig,
+      markdownOutcomes: MARKDOWN_OUTCOMES,
+      updateDeptTier,
+      updateItemTier,
+      toggleItemUseDefault,
     };
-  }, [storeId, shrinkEntries, markdownItems, markdownActions, checkedTasks]);
+  }, [storeId, shrinkEntries, markdownItems, markdownActions, checkedTasks, markdownConfig]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

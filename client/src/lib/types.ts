@@ -69,9 +69,10 @@ export interface PrepWindow {
   readyByHour: number; // decimal hour, e.g. 10.75 = 10:45
 }
 
+// Resolved tier used by the recommendation engine (velocity = units/hour).
 export interface MarkdownTier {
   pct: number; // 0, 20, 25, 30, 50
-  velocity: number; // assumed sell-through units/hour at this discount
+  velocity: number; // sell-through units/hour at this discount
 }
 
 export interface MarkdownItem {
@@ -85,8 +86,38 @@ export interface MarkdownItem {
   qty_remaining: number; // live
   close_hour: number; // store close (decimal hour)
   shelf_life_cutoff_hour: number; // hard sell-by (decimal hour) — may be < close
-  markdown_tiers: MarkdownTier[]; // includes pct:0 as full-price velocity
+  full_price_velocity: number; // units/hour at full price
+  // Typical markdown lot size — anchors "hours to sell through" config to a
+  // velocity: velocity = reference_qty / assumed_hours_to_sell.
+  reference_qty: number;
   note?: string;
+}
+
+// ---- Configurable markdown settings -----------------------------------
+// markdown_config: scope (department_default | item_override), item_id if
+// override, markdown_pct, assumed_hours_to_sell, last_updated_timestamp.
+export interface MarkdownConfigTier {
+  markdown_pct: number;
+  assumed_hours_to_sell: number;
+  last_updated: string; // ISO timestamp
+}
+
+export interface ItemMarkdownConfig {
+  useDefault: boolean; // when true, department default applies
+  tiers: MarkdownConfigTier[]; // used when useDefault === false
+}
+
+export interface MarkdownConfigState {
+  departmentDefaults: Record<DepartmentId, MarkdownConfigTier[]>;
+  itemOverrides: Record<string, ItemMarkdownConfig>; // key = markdown item id
+}
+
+// Observed markdown sell-through outcomes feed the recalibration suggestion.
+export interface MarkdownOutcome {
+  item_id: string;
+  markdown_pct: number;
+  observed_avg_hours: number;
+  count: number;
 }
 
 // Yield tracking for cut departments (butcher / seafood).

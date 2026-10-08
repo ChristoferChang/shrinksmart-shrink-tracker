@@ -17,8 +17,10 @@ import {
 import { Check, Download, TicketPercent, TrendingDown, TrendingUp } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
 import { DEPARTMENTS, DEPT_BY_ID, categoryLabel } from '../lib/departments';
+import { Link } from 'react-router';
 import { fmtClockShort } from '../lib/clock';
 import { recommendAll } from '../lib/markdown';
+import { resolveTiers } from '../lib/markdownConfig';
 import {
   dailyDollars,
   entryDollars,
@@ -46,7 +48,7 @@ interface Drill {
 }
 
 export function StoreManagerView() {
-  const { shrinkEntries, storeId, currentStore, markdownItemsForStore, markdownTakenFor } = useAppStore();
+  const { shrinkEntries, storeId, currentStore, markdownItemsForStore, markdownTakenFor, markdownConfig } = useAppStore();
   const [rangeKey, setRangeKey] = useState<RangeKey>('this-week');
   const [drill, setDrill] = useState<Drill | null>(null);
   const range = makeRange(rangeKey);
@@ -60,7 +62,7 @@ export function StoreManagerView() {
   const byCat = rankByCategory(scoped);
   const daily = dailyDollars(scoped, range);
 
-  const mdRecs = recommendAll(markdownItemsForStore());
+  const mdRecs = recommendAll(markdownItemsForStore(), (it) => resolveTiers(it, markdownConfig));
   const recoverable = mdRecs.filter((r) => !markdownTakenFor(r.item.id)).reduce((s, r) => s + r.projectedSaved, 0);
   const actedCount = mdRecs.filter((r) => markdownTakenFor(r.item.id)).length;
 
@@ -211,7 +213,10 @@ export function StoreManagerView() {
 
       {/* Markdown follow-through */}
       <Card className="shadow-sm">
-        <CardHeader className="pb-2"><CardTitle className="flex items-center gap-2 text-base"><TicketPercent className="h-4 w-4" /> Markdown follow-through</CardTitle></CardHeader>
+        <CardHeader className="flex-row items-center justify-between gap-2 pb-2">
+          <CardTitle className="flex items-center gap-2 text-base"><TicketPercent className="h-4 w-4" /> Markdown follow-through</CardTitle>
+          <Link to="/settings" className="text-sm font-medium text-primary hover:underline">Markdown settings →</Link>
+        </CardHeader>
         <CardContent>
           {mdRecs.length === 0 ? (
             <p className="py-4 text-center text-sm text-muted-foreground">No active markdown recommendations for this store.</p>

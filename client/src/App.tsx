@@ -20,11 +20,13 @@ import { HomePage } from './pages/HomePage';
 import { DeptLeadView } from './pages/DeptLeadView';
 import { StoreManagerView } from './pages/StoreManagerView';
 import { DistrictView } from './pages/DistrictView';
+import { MarkdownSettings } from './pages/MarkdownSettings';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/manager', label: 'Store Manager', end: false },
   { to: '/district', label: 'District', end: false },
+  { to: '/settings', label: 'Markdown Settings', end: false },
 ];
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -134,6 +136,8 @@ const router = createBrowserRouter([
       { path: '/dept/:deptId', element: <DeptLeadView /> },
       { path: '/manager', element: <StoreManagerView /> },
       { path: '/district', element: <DistrictView /> },
+      { path: '/settings', element: <MarkdownSettings /> },
+      { path: '/settings/:deptId', element: <MarkdownSettings /> },
     ],
   },
 ]);
