@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import {
   Badge,
+  BarChart,
   Button,
   Card,
   CardContent,
@@ -10,8 +11,9 @@ import {
   Empty,
   EmptyDescription,
   EmptyTitle,
+  LineChart,
 } from '@databricks/appkit-ui/react';
-import { ClipboardList, ListChecks, Inbox, TicketPercent, TriangleAlert, CalendarClock, SlidersHorizontal, Plus, Check } from 'lucide-react';
+import { ClipboardList, ListChecks, Inbox, TicketPercent, TriangleAlert, CalendarClock, SlidersHorizontal, Plus, Check, TrendingDown, TrendingUp, LineChart as LineChartIcon } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
 import { DEPT_BY_ID, categoryLabel } from '../lib/departments';
 import { PRODUCTS, SCHEDULES, YIELD_TRACKS } from '../lib/catalog';
@@ -20,8 +22,8 @@ import { buildPrepPlan } from '../lib/prep';
 import { buildPaceAlerts } from '../lib/pace';
 import { recommendAll } from '../lib/markdown';
 import { resolveTiers } from '../lib/markdownConfig';
-import { categorizedSplit, entryDollars, filterEntries, isCategorized, makeRange, totalDollars } from '../lib/rollup';
-import { money, num, pct } from '../lib/format';
+import { categorizedSplit, dailyDollars, dollarsInRange, entryDollars, filterEntries, isCategorized, lastNWeeks, makeRange, totalDollars } from '../lib/rollup';
+import { money, num, pct, signedMoney } from '../lib/format';
 import type { DepartmentId, ShrinkEntry } from '../lib/types';
 import { PrepChecklist } from '../components/PrepChecklist';
 import { PaceAlertCard } from '../components/PaceAlertCard';
@@ -47,6 +49,23 @@ export function DeptLeadView() {
     () => (dept ? filterEntries(shrinkEntries, { store_id: storeId, department_id: dept.id, range: makeRange('today') }) : []),
     [shrinkEntries, storeId, dept]
   );
+
+  // How this lead's department shrink is tracking: last 7 days + last 6 weeks.
+  const trend = useMemo(() => {
+    if (!dept) return { seven: [], weekly: [], sevenTotal: 0, sevenDelta: 0, weekDelta: 0 };
+    const deptEntries = filterEntries(shrinkEntries, { store_id: storeId, department_id: dept.id });
+    const week = makeRange('this-week');
+    const seven = dailyDollars(filterEntries(deptEntries, { range: week }), week).map((p) => ({
+      day: new Date(p.date).toLocaleDateString('en-US', { weekday: 'short' }),
+      shrink: p.dollars,
+    }));
+    const sevenTotal = totalDollars(filterEntries(deptEntries, { range: week }));
+    const priorSeven = totalDollars(filterEntries(deptEntries, { range: makeRange('last-week') }));
+    const weeks = lastNWeeks(6);
+    const weekly = weeks.map((w) => ({ week: w.label, shrink: Math.round(dollarsInRange(deptEntries, w.start, w.end)) }));
+    const weekDelta = weekly.length >= 2 ? weekly[weekly.length - 1].shrink - weekly[weekly.length - 2].shrink : 0;
+    return { seven, weekly, sevenTotal, sevenDelta: sevenTotal - priorSeven, weekDelta };
+  }, [shrinkEntries, storeId, dept]);
 
   if (!dept) return <Navigate to="/" replace />;
 
@@ -105,6 +124,44 @@ export function DeptLeadView() {
           </CardContent>
         </Card>
       ) : null}
+
+      {/* How this lead's shrink is tracking — last 7 days & last 6 weeks */}
+      <Card className="shadow-sm">
+        <CardHeader className="pb-2">
+          <CardTitle className="flex flex-wrap items-center gap-2 text-base">
+            <LineChartIcon className="h-4 w-4 text-primary" /> Your shrink trend
+            <CalculatedTag className="ml-auto" />
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div>
+              <div className="mb-1 flex items-baseline justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Last 7 days</p>
+                <span className="flex items-center gap-2 text-sm">
+                  <span className="font-semibold tabular-nums text-foreground">{money(trend.sevenTotal)}</span>
+                  <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${trend.sevenDelta <= 0 ? 'text-success' : 'text-destructive'}`}>
+                    {trend.sevenDelta <= 0 ? <TrendingDown className="h-3.5 w-3.5" /> : <TrendingUp className="h-3.5 w-3.5" />}
+                    {signedMoney(trend.sevenDelta)} vs. prior 7d
+                  </span>
+                </span>
+              </div>
+              <BarChart data={trend.seven} xKey="day" yKey="shrink" height={180} showLegend={false} colorPalette="categorical" valueFormatter={(v) => money(Number(v))} />
+            </div>
+            <div>
+              <div className="mb-1 flex items-baseline justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Last 6 weeks</p>
+                <span className={`inline-flex items-center gap-0.5 text-xs font-medium ${trend.weekDelta <= 0 ? 'text-success' : 'text-destructive'}`}>
+                  {trend.weekDelta <= 0 ? <TrendingDown className="h-3.5 w-3.5" /> : <TrendingUp className="h-3.5 w-3.5" />}
+                  {trend.weekDelta <= 0 ? 'down' : 'up'} {money(Math.abs(trend.weekDelta))} vs. prior week
+                </span>
+              </div>
+              <LineChart data={trend.weekly} xKey="week" yKey="shrink" height={180} showLegend={false} valueFormatter={(v) => money(Number(v))} />
+            </div>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">Calculated shrink $ for {dept.name}. Lower is better.</p>
+        </CardContent>
+      </Card>
 
       {/* Needs Review — auto-detected, already-quantified shrink awaiting context */}
       <Card className="shadow-sm">
