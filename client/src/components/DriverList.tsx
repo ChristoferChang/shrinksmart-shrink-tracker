@@ -1,6 +1,5 @@
 import { money, num } from '../lib/format';
-import { categoryType } from '../lib/departments';
-import type { RankedGroup } from '../lib/selectors';
+import type { RankedGroup } from '../lib/rollup';
 import { cn } from '../lib/utils';
 
 const TYPE_BAR: Record<string, string> = {
@@ -9,8 +8,6 @@ const TYPE_BAR: Record<string, string> = {
   external: 'bg-destructive',
 };
 
-// Ranked list with proportional bars. `interpretType` colors bars by the
-// shrink category's nature (forecast / execution / external).
 export function DriverList({
   groups,
   interpretType = false,
@@ -31,7 +28,7 @@ export function DriverList({
   return (
     <ul className="space-y-2">
       {groups.map((g) => {
-        const bar = interpretType ? TYPE_BAR[categoryType(g.key)] : 'bg-primary';
+        const bar = interpretType && g.type ? TYPE_BAR[g.type] : 'bg-primary';
         const active = selectedKey === g.key;
         const Row = onSelect ? 'button' : 'div';
         return (

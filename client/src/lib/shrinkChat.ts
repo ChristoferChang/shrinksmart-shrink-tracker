@@ -1,305 +1,150 @@
-import { DEPT_BY_ID, categoryType } from './departments';
-import { entryDollars } from './mockData';
-import { money, signedMoney, pct, signedPct, weekday } from './format';
+import { DEPARTMENTS, DEPT_BY_ID } from './departments';
+import { fmtClock, fmtClockShort, nowHourDecimal, STORE_CLOSE_HOUR } from './clock';
+import { buildPaceAlerts, productPaceSummary } from './pace';
+import { recommendAll } from './markdown';
 import {
+  byWeekday,
   filterEntries,
-  filterForecastDays,
   makeRange,
   rankByCategory,
   rankByItem,
-  summarizeForecast,
   totalDollars,
-  type RangeKey,
-} from './selectors';
-import type { DepartmentId, ForecastDay, ShrinkEntry } from './types';
+  entryDollars,
+} from './rollup';
+import type { DepartmentId, MarkdownItem, ShrinkEntry } from './types';
+import { money } from './format';
 
-export interface ChatScope {
-  department: DepartmentId | 'all';
-  rangeKey: RangeKey;
-  category?: string;
-}
-
-export interface ChatResult {
-  text: string;
-  scope: ChatScope;
-  /** short tag describing the resolved scope, shown under the answer */
-  scopeLabel: string;
-}
-
-interface EngineDeps {
+export interface ChatContextArgs {
   entries: ShrinkEntry[];
-  forecastDays: ForecastDay[];
+  markdownItems: MarkdownItem[];
   storeId: string;
-  /** when set (department lead), the chat is locked to this department */
+  storeName: string;
   lockDept?: DepartmentId;
 }
 
-const DEPT_KEYWORDS: { id: DepartmentId; re: RegExp }[] = [
-  { id: 'deli', re: /\b(deli|sub counter|sub-counter|subs?)\b/i },
-  { id: 'bakery', re: /\b(bakery|bake|bread|cake)\b/i },
-  { id: 'meat', re: /\b(meat|butcher|beef)\b/i },
-  { id: 'seafood', re: /\b(seafood|fish|salmon|shrimp)\b/i },
-  { id: 'produce', re: /\b(produce|fruit|veg|vegetable)\b/i },
-];
+export const SYSTEM_PROMPT = `You are ShrinkChat, an assistant inside ShrinkSmart — a tool Publix department leads and store managers use to plan production, execute against a demand forecast, and prevent shrink (waste) in perishable/prepared-food departments.
 
-function detectDepartment(q: string): DepartmentId | 'all' | undefined {
-  for (const { id, re } of DEPT_KEYWORDS) if (re.test(q)) return id;
-  if (/\b(all departments|storewide|store-wide|whole store|across)\b/i.test(q)) return 'all';
-  return undefined;
-}
-
-function detectRanges(q: string): RangeKey[] {
-  const defs: [RangeKey, RegExp][] = [
-    ['last-week', /\blast week\b/i],
-    ['this-week', /\bthis week\b|\bthis wk\b/i],
-    ['last-month', /\blast month\b|\bprior month\b/i],
-    ['this-month', /\bthis month\b/i],
-    ['yesterday', /\byesterday\b/i],
-    ['today', /\btoday\b/i],
-  ];
-  const hits: { k: RangeKey; idx: number }[] = [];
-  for (const [k, re] of defs) {
-    const m = re.exec(q);
-    if (m) hits.push({ k, idx: m.index });
-  }
-  // Preserve the order the ranges appear in the question (so "this month to
-  // last month" compares this-month → last-month, not the reverse).
-  hits.sort((a, b) => a.idx - b.idx);
-  return hits.map((h) => h.k);
-}
-
-function priorRange(key: RangeKey): RangeKey | null {
-  switch (key) {
-    case 'today':
-      return 'yesterday';
-    case 'this-week':
-      return 'last-week';
-    case 'this-month':
-      return 'last-month';
-    default:
-      return null;
-  }
-}
-
-function deptName(d: DepartmentId | 'all'): string {
-  return d === 'all' ? 'storewide' : DEPT_BY_ID[d].name;
-}
-
-function scopeEntries(deps: EngineDeps, scope: ChatScope): ShrinkEntry[] {
-  const range = makeRange(scope.rangeKey);
-  return filterEntries(deps.entries, {
-    store_id: deps.storeId,
-    department_id: scope.department === 'all' ? undefined : scope.department,
-    range,
-    category: scope.category,
-  });
-}
-
-function scopeForecast(deps: EngineDeps, scope: ChatScope) {
-  const range = makeRange(scope.rangeKey);
-  const days = filterForecastDays(deps.forecastDays, {
-    store_id: deps.storeId,
-    department_id: scope.department === 'all' ? undefined : scope.department,
-    range,
-  });
-  return summarizeForecast(days);
-}
-
-// Top contributing days (by $) for a given category within the scope.
-function topDaysForCategory(entries: ShrinkEntry[], category: string): { labels: string[]; dollars: number } {
-  const byDay = new Map<string, { d: Date; dollars: number }>();
-  for (const e of entries) {
-    if (e.category !== category) continue;
-    const d = new Date(e.timestamp);
-    const key = d.toDateString();
-    const cur = byDay.get(key) ?? { d, dollars: 0 };
-    cur.dollars += entryDollars(e);
-    byDay.set(key, cur);
-  }
-  const sorted = [...byDay.values()].sort((a, b) => b.dollars - a.dollars).slice(0, 2);
-  return { labels: sorted.map((s) => weekday(s.d)), dollars: sorted.reduce((s, x) => s + x.dollars, 0) };
-}
-
-function listDrivers(entries: ShrinkEntry[], n = 3): string {
-  const ranked = rankByCategory(entries).slice(0, n);
-  return ranked.map((r) => `${r.label} (${money(r.dollars)})`).join(', ');
-}
-
-// ---- Answer templates --------------------------------------------------
-
-function answerWhy(deps: EngineDeps, scope: ChatScope): string {
-  const entries = scopeEntries(deps, scope);
-  const total = totalDollars(entries);
-  const rangeLabel = makeRange(scope.rangeKey).label.toLowerCase();
-  const name = deptName(scope.department);
-
-  if (entries.length === 0) {
-    return `No shrink was logged ${name === 'storewide' ? 'storewide' : `in ${name}`} ${rangeLabel}. Nothing to explain yet — if you expected losses here, they may not have been entered.`;
-  }
-
-  const ranked = rankByCategory(entries);
-  const top = ranked[0];
-  const topShare = top.dollars / total;
-  const fc = scopeForecast(deps, scope);
-
-  // Trend context vs the prior comparable period.
-  const prior = priorRange(scope.rangeKey);
-  let trend = '';
-  if (prior) {
-    const priorEntries = scopeEntries(deps, { ...scope, rangeKey: prior });
-    const priorTotal = totalDollars(priorEntries);
-    const delta = total - priorTotal;
-    trend =
-      priorTotal > 0
-        ? `Shrink ${delta >= 0 ? 'rose' : 'fell'} ${signedMoney(delta)} vs. ${makeRange(prior).label.toLowerCase()} (${money(priorTotal)} → ${money(total)}). `
-        : `Shrink totaled ${money(total)} ${rangeLabel}. `;
-  } else {
-    trend = `Shrink totaled ${money(total)} ${rangeLabel}. `;
-  }
-
-  // No dominant cause → say so plainly.
-  if (topShare < 0.34) {
-    return `${trend}The logged entries don't point to one dominant cause — the top categories are ${listDrivers(entries)}. Worth checking with the team; no single driver explains the move.`;
-  }
-
-  // Dominant driver + forecast cross-reference.
-  const days = topDaysForCategory(entries, top.key);
-  const dayPhrase = days.labels.length ? ` on ${days.labels.join('/')}` : '';
-  const type = categoryType(top.key);
-
-  let crossRef = '';
-  if (type === 'forecast' && fc.salesVsForecast < -0.04) {
-    crossRef = ` This coincided with sales pacing ${signedPct(fc.salesVsForecast)} vs. forecast — a volume/overproduction gap more than an execution miss.`;
-  } else if (type === 'forecast') {
-    crossRef = ` Sales tracked roughly on forecast (${signedPct(fc.salesVsForecast)}), so this looks like a planning/markdown choice rather than a demand shortfall.`;
-  } else if (type === 'execution') {
-    crossRef = ` Sales were about on plan (${signedPct(fc.salesVsForecast)}), so this reads as an execution issue — not driven by forecast volume.`;
-  } else {
-    crossRef = ` This is an external/loss category, independent of the forecast.`;
-  }
-
-  const second = ranked[1] ? ` Second driver: ${ranked[1].label} (${money(ranked[1].dollars)}).` : '';
-
-  return `${trend}The main driver was ${top.label.toLowerCase()} at ${money(top.dollars)}${dayPhrase} (${pct(topShare)} of the total).${crossRef}${second}`;
-}
-
-function answerCompare(deps: EngineDeps, scope: ChatScope, a: RangeKey, b: RangeKey): string {
-  const name = deptName(scope.department);
-  const eA = scopeEntries(deps, { ...scope, rangeKey: a });
-  const eB = scopeEntries(deps, { ...scope, rangeKey: b });
-  const tA = totalDollars(eA);
-  const tB = totalDollars(eB);
-  const delta = tA - tB;
-  const la = makeRange(a).label.toLowerCase();
-  const lb = makeRange(b).label.toLowerCase();
-
-  if (tA === 0 && tB === 0) {
-    return `No shrink logged ${name === 'storewide' ? 'storewide' : `in ${name}`} for either ${la} or ${lb}.`;
-  }
-
-  const topA = rankByCategory(eA)[0];
-  const topB = rankByCategory(eB)[0];
-  const direction = delta > 0 ? 'higher' : delta < 0 ? 'lower' : 'flat vs.';
-  const changeNote =
-    topA && topB && topA.key !== topB.key
-      ? ` The mix shifted: ${lb} was led by ${topB.label.toLowerCase()}, ${la} by ${topA.label.toLowerCase()}.`
-      : topA
-        ? ` ${topA.label} led both periods.`
-        : '';
-
-  return `${name === 'storewide' ? 'Storewide shrink' : `${deptName(scope.department)} shrink`} was ${money(tA)} ${la} vs. ${money(tB)} ${lb} — ${signedMoney(delta)} (${direction}).${changeNote}`;
-}
-
-function answerClassify(deps: EngineDeps, scope: ChatScope): string {
-  const entries = scopeEntries(deps, scope);
-  const total = totalDollars(entries);
-  if (total === 0) return `There's no logged shrink in that scope to classify.`;
-
-  let forecastD = 0;
-  let executionD = 0;
-  let externalD = 0;
-  for (const e of entries) {
-    const t = categoryType(e.category);
-    const d = entryDollars(e);
-    if (t === 'forecast') forecastD += d;
-    else if (t === 'execution') executionD += d;
-    else externalD += d;
-  }
-  const fc = scopeForecast(deps, scope);
-  const parts = [
-    { label: 'forecast/planning', d: forecastD },
-    { label: 'execution', d: executionD },
-    { label: 'external/loss', d: externalD },
-  ].sort((a, b) => b.d - a.d);
-  const lead = parts[0];
-  const share = lead.d / total;
-
-  const paceNote =
-    fc.salesVsForecast < -0.04
-      ? ` Sales also paced ${signedPct(fc.salesVsForecast)} vs. forecast that period, consistent with a volume-driven overage.`
-      : ` Sales were close to forecast (${signedPct(fc.salesVsForecast)}).`;
-
-  return `Mostly a ${lead.label} issue: ${money(forecastD)} forecast/planning, ${money(executionD)} execution, ${money(externalD)} external — ${pct(share)} of the ${money(total)} total sits in ${lead.label}.${paceNote}`;
-}
-
-function answerSummary(deps: EngineDeps, scope: ChatScope): string {
-  const entries = scopeEntries(deps, scope);
-  const total = totalDollars(entries);
-  const name = deptName(scope.department);
-  const rangeLabel = makeRange(scope.rangeKey).label.toLowerCase();
-  if (total === 0) return `No shrink logged ${name === 'storewide' ? 'storewide' : `in ${name}`} ${rangeLabel}.`;
-  const topItem = rankByItem(entries)[0];
-  return `${name === 'storewide' ? 'Storewide' : deptName(scope.department)} shrink is ${money(total)} ${rangeLabel} across ${entries.length} logged entries. Top categories: ${listDrivers(entries)}. Biggest single item: ${topItem.label} (${money(topItem.dollars)}).`;
-}
-
-// ---- Main entry point --------------------------------------------------
-
-export function generateAnswer(question: string, prev: ChatScope | null, deps: EngineDeps): ChatResult {
-  const q = question.trim();
-
-  // Resolve department (lock wins; else detected; else inherited; else all).
-  let department: DepartmentId | 'all';
-  if (deps.lockDept) department = deps.lockDept;
-  else department = detectDepartment(q) ?? prev?.department ?? 'all';
-
-  // Resolve range(s).
-  const ranges = detectRanges(q);
-  const isCompare = /\bcompare\b|\bvs\.?\b|\bversus\b/i.test(q) && ranges.length >= 2;
-  const rangeKey: RangeKey = ranges[0] ?? prev?.rangeKey ?? 'this-week';
-
-  const scope: ChatScope = { department, rangeKey };
-  const scopeLabel = `${deptName(department)} · ${makeRange(rangeKey).label}`;
-
-  let text: string;
-  if (isCompare) {
-    text = answerCompare(deps, scope, ranges[0], ranges[1]);
-  } else if (/forecast.*execution|execution.*forecast|forecasting issue|execution issue/i.test(q)) {
-    text = answerClassify(deps, scope);
-  } else if (/\bwhy\b|driving|drove|cause|caus|go(ing)? up|went up|rose|rise|spike|increas|higher|up this/i.test(q)) {
-    text = answerWhy(deps, scope);
-  } else if (/compare|vs\.?|versus/i.test(q) && ranges.length >= 1) {
-    const other = priorRange(rangeKey) ?? 'last-week';
-    text = answerCompare(deps, scope, rangeKey, other);
-  } else {
-    text = answerSummary(deps, scope);
-  }
-
-  return { text, scope, scopeLabel: isCompare ? `${deptName(department)} · comparison` : scopeLabel };
-}
+Rules:
+- Answer ONLY from the DATA CONTEXT provided in the user message. It is the single source of truth.
+- Be concrete and quantitative: name the top 1–3 drivers with their dollar impact, cite categories/items/days from the data.
+- When asked "why", diagnose: rank contributing categories/items by $, and cross-reference against forecast/pace (e.g. overproduction vs. an execution issue).
+- When asked what to do, be prescriptive: recommend a specific adjustment (prep volume %, markdown tier/timing) grounded in the patterns shown.
+- When asked what's at risk of not selling through, use the ACTIVE MARKDOWN RECOMMENDATIONS section.
+- If the data does not support a clear answer, say so plainly — do not speculate beyond the data.
+- Keep answers tight: 2–5 sentences, floor-friendly, no markdown headers. Use $ figures. You may use a short dash list for multiple drivers.`;
 
 export function starterQuestions(lockDept?: DepartmentId): string[] {
   if (lockDept) {
     const n = DEPT_BY_ID[lockDept].short.toLowerCase();
     return [
-      `Why did ${n} shrink go up this week?`,
-      `What's driving ${n} shrink today?`,
-      `Was that a forecasting issue or an execution issue?`,
+      `Why did ${n} shrink rise this week?`,
+      `Which items are at risk of not selling through today?`,
+      `What should I change about my ${n} prep plan?`,
     ];
   }
   return [
-    'Why did shrink go up this week?',
-    "What's driving bakery shrink today?",
-    'Compare deli shrink this month to last month',
+    'Why did shrink rise this week?',
+    'What should I do about bakery waste on Sundays?',
+    'Which items are at risk of not selling through today?',
     'Which category is driving the most loss storewide?',
+  ];
+}
+
+function fmtPct(n: number): string {
+  const sign = n > 0 ? '+' : '';
+  return `${sign}${Math.round(n * 100)}%`;
+}
+
+export function buildContext(a: ChatContextArgs): string {
+  const now = nowHourDecimal();
+  const depts: DepartmentId[] = a.lockDept ? [a.lockDept] : DEPARTMENTS.map((d) => d.id);
+  const scope = a.lockDept ? `${DEPT_BY_ID[a.lockDept].name} ONLY` : 'All departments (store manager view)';
+
+  const lines: string[] = [];
+  lines.push('DATA CONTEXT');
+  lines.push(`Store: ${a.storeName}. Current time: ${fmtClock(now)}. Store closes ${fmtClock(STORE_CLOSE_HOUR)}.`);
+  lines.push(`Scope: ${scope}.`);
+  lines.push('');
+
+  // Forecast vs pace (BOM departments only have product pacing)
+  lines.push('TODAY — FORECAST vs PACE:');
+  let anyPace = false;
+  for (const d of depts) {
+    const summary = productPaceSummary(d);
+    if (summary.length === 0) continue;
+    anyPace = true;
+    lines.push(`  ${DEPT_BY_ID[d].short}:`);
+    for (const p of summary) {
+      lines.push(
+        `    - ${p.name}: day forecast ${p.forecastTotal}, sold-so-far ${p.soldSoFar}, expected-by-now ${p.expected} → pacing ${fmtPct(p.pace - 1)}`
+      );
+    }
+    const alerts = buildPaceAlerts(d);
+    for (const al of alerts) {
+      lines.push(`    * ALERT [${al.severity}] ${al.title}. ${al.detail} Action: ${al.action} (impact ~${money(al.dollarImpact)})`);
+    }
+  }
+  if (!anyPace) lines.push('  (no ingredient-level pacing data for this scope)');
+  lines.push('');
+
+  // Markdown recommendations
+  const mdItems = a.markdownItems.filter((m) => m.store_id === a.storeId && (!a.lockDept || m.department_id === a.lockDept));
+  const recs = recommendAll(mdItems);
+  lines.push('ACTIVE MARKDOWN RECOMMENDATIONS (prevent close-of-day shrink):');
+  if (recs.length === 0) lines.push('  (none)');
+  for (const r of recs) {
+    lines.push(
+      `  - ${DEPT_BY_ID[r.item.department_id].short} · ${r.item.name}: ${r.item.qty_remaining} left, cutoff ${fmtClockShort(r.cutoffHour)}. Recommend ${r.recommendedPct}% off starting ${fmtClockShort(r.recommendedStartHour)} [${r.urgency}]. Projected ${money(r.projectedSaved)} shrink avoided.${r.escalated ? ' (escalated past a shallower tier — time is tight)' : ''}${!r.willClear ? ' (may not fully clear)' : ''}`
+    );
+  }
+  lines.push('');
+
+  // Shrink history — last 14 days scoped
+  const range = makeRange('this-week');
+  const twoWeek = { ...makeRange('this-month'), label: 'last 14 days' };
+  twoWeek.start = new Date(); twoWeek.start.setDate(twoWeek.start.getDate() - 13); twoWeek.start.setHours(0, 0, 0, 0);
+  const scopedAll = filterEntries(a.entries, { store_id: a.storeId, department_id: a.lockDept, range: twoWeek });
+  const thisWeek = filterEntries(a.entries, { store_id: a.storeId, department_id: a.lockDept, range });
+  const lastWeek = filterEntries(a.entries, { store_id: a.storeId, department_id: a.lockDept, range: makeRange('last-week') });
+
+  lines.push('SHRINK HISTORY (scope):');
+  lines.push(`  This week total ${money(totalDollars(thisWeek))} (${thisWeek.length} entries); last week ${money(totalDollars(lastWeek))}.`);
+  lines.push('  Top categories (last 14 days):');
+  for (const g of rankByCategory(scopedAll).slice(0, 6)) {
+    lines.push(`    - ${g.label} [${g.type}]: ${money(g.dollars)} (${g.units} units, ${g.count} entries)`);
+  }
+  lines.push('  Top items (last 14 days):');
+  for (const g of rankByItem(scopedAll).slice(0, 5)) {
+    lines.push(`    - ${g.label}: ${money(g.dollars)}`);
+  }
+  lines.push('  Shrink $ by weekday (last 14 days):');
+  lines.push('    ' + byWeekday(scopedAll).map((w) => `${w.dow} ${money(w.dollars)}`).join(', '));
+
+  // A sample of recent entries so the model can cite specifics
+  lines.push('  Recent entries (most recent first):');
+  const recent = [...scopedAll].sort((x, y) => +new Date(y.timestamp) - +new Date(x.timestamp)).slice(0, 16);
+  for (const e of recent) {
+    const d = new Date(e.timestamp);
+    const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()];
+    lines.push(
+      `    - ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} (${dow}) ${DEPT_BY_ID[e.department_id].short}/${e.shrink_category} ${e.item_name} ×${e.shrink_qty} ${money(entryDollars(e))}${e.notes ? ` — "${e.notes}"` : ''}`
+    );
+  }
+
+  return lines.join('\n');
+}
+
+// The serving endpoint's schema only accepts user/assistant roles, so the
+// system instructions + scoped data context ride along on the latest user
+// turn. Prior turns are sent as plain Q/A so Claude keeps conversation state.
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export function buildMessages(history: ChatMessage[], question: string, context: string): ChatMessage[] {
+  return [
+    ...history,
+    { role: 'user', content: `${SYSTEM_PROMPT}\n\n${context}\n\n---\nQUESTION: ${question}` },
   ];
 }

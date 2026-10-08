@@ -15,13 +15,12 @@ const DEPT_ICON: Record<DepartmentId, typeof Beef> = {
 
 export function HomePage() {
   const { currentStore } = useAppStore();
-
   return (
     <div className="mx-auto max-w-4xl space-y-8 pb-24">
       <div className="pt-2">
-        <h2 className="text-2xl font-bold text-foreground">What are you tracking today?</h2>
+        <h2 className="text-2xl font-bold text-foreground">Plan tight. Catch shrink early.</h2>
         <p className="text-sm text-muted-foreground">
-          Forecast and shrink, side by side — for {currentStore.name}. Choose a view to start.
+          Ingredient-level prep, real-time pace, and markdown timing for {currentStore.name}. Choose a view.
         </p>
       </div>
 
@@ -39,7 +38,7 @@ export function HomePage() {
                     </span>
                     <div className="min-w-0">
                       <p className="font-semibold text-foreground">{d.name}</p>
-                      <p className="text-xs text-muted-foreground">Forecast + quick logging</p>
+                      <p className="text-xs text-muted-foreground">Prep plan · pace · markdowns</p>
                     </div>
                     <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
                   </CardContent>
@@ -56,12 +55,10 @@ export function HomePage() {
           <Link to="/manager">
             <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
               <CardContent className="flex items-center gap-3 p-4">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Store className="h-5 w-5" />
-                </span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Store className="h-5 w-5" /></span>
                 <div>
                   <p className="font-semibold text-foreground">Store Manager</p>
-                  <p className="text-xs text-muted-foreground">Rollup, trends, $ impact, ShrinkChat</p>
+                  <p className="text-xs text-muted-foreground">Rollup, markdown follow-through, ShrinkChat</p>
                 </div>
                 <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
               </CardContent>
@@ -70,9 +67,7 @@ export function HomePage() {
           <Link to="/district">
             <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
               <CardContent className="flex items-center gap-3 p-4">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Building2 className="h-5 w-5" />
-                </span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Building2 className="h-5 w-5" /></span>
                 <div>
                   <p className="font-semibold text-foreground">District</p>
                   <p className="text-xs text-muted-foreground">Compare across stores</p>

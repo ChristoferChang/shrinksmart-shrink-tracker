@@ -1,20 +1,19 @@
-// ShrinkSmart data model. Shapes are intentionally close to how real
-// fields would map so this prototype can later swap mock data for a backend.
+// ShrinkSmart data model — prep planning + markdown prevention.
+// Field names mirror the target production schema so the in-memory mock can
+// later map to real tables (store_id, department_id, product_id,
+// ingredient_id, recipe_spec_qty, forecasted_qty, produced_qty, sold_qty,
+// prepped_ingredient_qty, qty_remaining, close_time, shelf_life_cutoff,
+// markdown_tiers, markdown_taken, markdown_pct_applied, …).
 
-export type DepartmentId = 'meat' | 'bakery' | 'deli' | 'produce' | 'seafood';
-
+export type DepartmentId = 'deli' | 'bakery' | 'meat' | 'produce' | 'seafood';
 export type Role = 'lead' | 'manager' | 'district';
 
-// A shrink category drives both the logging UI and the reasoning engine.
-// `type` lets ShrinkChat classify a driver as a forecast/planning issue,
-// an execution issue, or an external/loss issue.
 export type CategoryType = 'forecast' | 'execution' | 'external';
 
 export interface ShrinkCategory {
-  code: string; // reason_code slug, e.g. "overproduction"
+  code: string;
   label: string;
   type: CategoryType;
-  /** true when shared across every department */
   crossDept?: boolean;
 }
 
@@ -25,69 +24,102 @@ export interface Department {
   categories: ShrinkCategory[];
 }
 
-export interface Item {
-  sku: string;
-  name: string;
-  department_id: DepartmentId;
-  unit_cost: number;
-  unit: string; // "ea", "lb", "sub"
-}
-
 export interface Store {
   id: string;
   name: string;
   city: string;
 }
 
-// A single logged shrink event.
+export interface Ingredient {
+  id: string;
+  name: string;
+  unit: string; // lb, slice, ea, head, portion
+  unit_cost: number; // $ per unit
+}
+
+export interface BomLine {
+  ingredient_id: string;
+  recipe_spec_qty: number; // qty of ingredient per 1 finished unit
+  spec_note: string; // "4 oz turkey per sub — standard portion"
+  prep_action: string; // sliced / fried / shredded / staged / portioned
+}
+
+export interface DaypartForecast {
+  windowKey: string; // ties to a PrepWindow
+  forecasted_qty: number;
+  sold_qty: number; // actual so far (0 for not-yet windows)
+}
+
+export interface Product {
+  id: string;
+  department_id: DepartmentId;
+  name: string;
+  unit_price: number;
+  unit_cost: number;
+  bom: BomLine[];
+  dayparts: DaypartForecast[];
+}
+
+export interface PrepWindow {
+  key: string;
+  department_id: DepartmentId;
+  label: string; // "Lunch rush"
+  startHour: number; // 24h
+  endHour: number;
+  readyByHour: number; // decimal hour, e.g. 10.75 = 10:45
+}
+
+export interface MarkdownTier {
+  pct: number; // 0, 20, 25, 30, 50
+  velocity: number; // assumed sell-through units/hour at this discount
+}
+
+export interface MarkdownItem {
+  id: string;
+  store_id: string;
+  department_id: DepartmentId;
+  name: string;
+  product_id?: string;
+  unit_price: number;
+  unit_cost: number;
+  qty_remaining: number; // live
+  close_hour: number; // store close (decimal hour)
+  shelf_life_cutoff_hour: number; // hard sell-by (decimal hour) — may be < close
+  markdown_tiers: MarkdownTier[]; // includes pct:0 as full-price velocity
+  note?: string;
+}
+
+// Yield tracking for cut departments (butcher / seafood).
+export interface YieldTrack {
+  department_id: DepartmentId;
+  item: string;
+  target_pct: number; // e.g. 0.92
+  actual_pct: number; // e.g. 0.87
+  processed_lb: number;
+  unit_cost: number;
+}
+
 export interface ShrinkEntry {
   id: string;
   store_id: string;
   department_id: DepartmentId;
-  category: string; // reason_code slug
-  sku: string;
+  shrink_category: string; // reason_code slug
+  reason_code: string;
+  product_id?: string;
+  ingredient_id?: string;
+  markdown_item_id?: string;
   item_name: string;
-  qty: number;
+  shrink_qty: number;
   unit_cost: number;
   timestamp: string; // ISO
-  reason_code: string; // same slug, kept explicit per data model
   notes?: string;
-  photo?: string; // optional data URL
+  photo?: string;
 }
 
-// Daily forecast rollup per department (for history / accuracy charts).
-export interface ForecastDay {
-  date: string; // YYYY-MM-DD
-  store_id: string;
-  department_id: DepartmentId;
-  forecast_units: number;
-  produced_units: number;
-  sold_units: number;
-  forecast_dollars: number;
-}
-
-// Today's forecast line for a single item, with intraday pacing.
-export interface TodayForecastItem {
-  department_id: DepartmentId;
-  sku: string;
-  item_name: string;
-  unit: string;
-  unit_cost: number;
-  forecast_qty: number;
-  produced_qty: number;
-  sold_so_far: number;
-  expected_by_now: number; // forecast pace up to the current hour
-  /** daypart or batch/cut window label, department-specific */
-  window: string;
-  /** per-hour forecast across store hours (index 0 = STORE_OPEN) */
-  hourly?: number[];
-}
-
-export interface Dataset {
-  stores: Store[];
-  departments: Department[];
-  items: Item[];
-  entries: ShrinkEntry[];
-  forecastDays: ForecastDay[];
-  today: TodayForecastItem[]; // for all stores + departments
+// A markdown action the lead took (feeds reconciliation + learning).
+export interface MarkdownAction {
+  markdown_item_id: string;
+  markdown_pct_applied: number;
+  qty_at_markdown: number;
+  timestamp: string;
 }

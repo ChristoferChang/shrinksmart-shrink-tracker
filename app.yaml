@@ -1,1 +1,7 @@
 command: ['npm', 'run', 'start']
+env:
+  # Claude via Databricks Foundation Model APIs. Called on-behalf-of the
+  # signed-in user (the app declares the `model-serving` request scope), so
+  # no raw Anthropic key is needed and nothing leaves Databricks' network.
+  - name: DATABRICKS_SERVING_ENDPOINT_NAME
+    value: 'databricks-claude-sonnet-4-5'

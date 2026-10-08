@@ -16,6 +16,7 @@ import {
 } from '@databricks/appkit-ui/react';
 import { Camera, Check, Minus, Plus, X } from 'lucide-react';
 import { DEPT_BY_ID } from '../lib/departments';
+import { itemOptions } from '../lib/catalog';
 import { money } from '../lib/format';
 import { useAppStore } from '../store/AppStore';
 import type { DepartmentId } from '../lib/types';
@@ -32,27 +33,27 @@ export function ShrinkLogSheet({
   onOpenChange: (v: boolean) => void;
   departmentId: DepartmentId;
 }) {
-  const { dataset, storeId, addEntry } = useAppStore();
+  const { storeId, addShrinkEntry } = useAppStore();
   const dept = DEPT_BY_ID[departmentId];
-  const items = useMemo(() => dataset.items.filter((i) => i.department_id === departmentId), [dataset.items, departmentId]);
+  const items = useMemo(() => itemOptions(departmentId), [departmentId]);
 
-  const [category, setCategory] = useState<string>('');
-  const [sku, setSku] = useState<string>('');
-  const [qty, setQty] = useState<number>(1);
-  const [cost, setCost] = useState<string>('');
-  const [note, setNote] = useState<string>('');
+  const [category, setCategory] = useState('');
+  const [itemIdx, setItemIdx] = useState<string>('');
+  const [qty, setQty] = useState(1);
+  const [cost, setCost] = useState('');
+  const [note, setNote] = useState('');
   const [photo, setPhoto] = useState<string | undefined>();
   const [justLogged, setJustLogged] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  const selectedItem = items.find((i) => i.sku === sku);
-  const effectiveCost = cost !== '' ? Number(cost) : (selectedItem?.unit_cost ?? 0);
-  const total = qty * effectiveCost;
-  const canSubmit = category && sku && qty > 0 && effectiveCost >= 0;
+  const selected = itemIdx !== '' ? items[Number(itemIdx)] : undefined;
+  const effCost = cost !== '' ? Number(cost) : (selected?.unit_cost ?? 0);
+  const total = qty * effCost;
+  const canSubmit = category && selected && qty > 0;
 
   function reset() {
     setCategory('');
-    setSku('');
+    setItemIdx('');
     setQty(1);
     setCost('');
     setNote('');
@@ -60,26 +61,21 @@ export function ShrinkLogSheet({
   }
 
   function submit() {
-    if (!canSubmit || !selectedItem) return;
-    addEntry({
+    if (!canSubmit || !selected) return;
+    addShrinkEntry({
       store_id: storeId,
       department_id: departmentId,
-      category,
-      sku: selectedItem.sku,
-      item_name: selectedItem.name,
-      qty,
-      unit_cost: effectiveCost,
+      shrink_category: category,
+      item_name: selected.name,
+      product_id: selected.product_id,
+      shrink_qty: qty,
+      unit_cost: effCost,
       notes: note.trim() || undefined,
       photo,
     });
-    setJustLogged(`${qty} × ${selectedItem.name} · ${money(total, { cents: true })}`);
+    setJustLogged(`${qty} × ${selected.name} · ${money(total, { cents: true })}`);
     reset();
     window.setTimeout(() => setJustLogged(null), 4000);
-  }
-
-  function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    if (f) setPhoto(URL.createObjectURL(f));
   }
 
   return (
@@ -87,7 +83,7 @@ export function ShrinkLogSheet({
       <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto">
         <SheetHeader className="px-4">
           <SheetTitle>Log shrink — {dept.name}</SheetTitle>
-          <SheetDescription>Pick a reason, item, and quantity. Takes seconds.</SheetDescription>
+          <SheetDescription>Reason, item, quantity. Links back to the prep plan automatically.</SheetDescription>
         </SheetHeader>
 
         <div className="space-y-5 px-4 pb-6">
@@ -97,7 +93,6 @@ export function ShrinkLogSheet({
             </div>
           ) : null}
 
-          {/* Reason category — large tap targets */}
           <div className="space-y-2">
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">Reason</Label>
             <div className="grid grid-cols-2 gap-2">
@@ -119,13 +114,12 @@ export function ShrinkLogSheet({
             </div>
           </div>
 
-          {/* Item */}
           <div className="space-y-2">
             <Label className="text-xs uppercase tracking-wide text-muted-foreground">Item / SKU</Label>
             <Select
-              value={sku}
+              value={itemIdx}
               onValueChange={(v) => {
-                setSku(v);
+                setItemIdx(v);
                 setCost('');
               }}
             >
@@ -133,48 +127,28 @@ export function ShrinkLogSheet({
                 <SelectValue placeholder="Select an item" />
               </SelectTrigger>
               <SelectContent>
-                {items.map((i) => (
-                  <SelectItem key={i.sku} value={i.sku}>
-                    {i.name} · {money(i.unit_cost, { cents: true })}/{i.unit}
+                {items.map((i, idx) => (
+                  <SelectItem key={`${i.name}-${idx}`} value={String(idx)}>
+                    {i.name} · {money(i.unit_cost, { cents: true })}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          {/* Quantity stepper */}
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wide text-muted-foreground">
-              Quantity{selectedItem ? ` (${selectedItem.unit})` : ''}
-            </Label>
+            <Label className="text-xs uppercase tracking-wide text-muted-foreground">Quantity</Label>
             <div className="flex items-center gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-12 w-12 shrink-0"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-              >
+              <Button type="button" variant="outline" size="icon" className="h-12 w-12 shrink-0" onClick={() => setQty((q) => Math.max(1, q - 1))}>
                 <Minus className="h-5 w-5" />
               </Button>
               <span className="min-w-14 text-center text-2xl font-bold tabular-nums">{qty}</span>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-12 w-12 shrink-0"
-                onClick={() => setQty((q) => q + 1)}
-              >
+              <Button type="button" variant="outline" size="icon" className="h-12 w-12 shrink-0" onClick={() => setQty((q) => q + 1)}>
                 <Plus className="h-5 w-5" />
               </Button>
               <div className="ml-auto flex gap-1.5">
                 {QTY_PRESETS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setQty(p)}
-                    className="min-w-10 rounded-md border px-2 py-1.5 text-sm font-medium text-foreground hover:bg-accent/40"
-                  >
+                  <button key={p} type="button" onClick={() => setQty(p)} className="min-w-10 rounded-md border px-2 py-1.5 text-sm font-medium hover:bg-accent/40">
                     {p}
                   </button>
                 ))}
@@ -182,18 +156,15 @@ export function ShrinkLogSheet({
             </div>
           </div>
 
-          {/* Unit cost + live total */}
           <div className="flex items-end gap-3">
             <div className="flex-1 space-y-2">
-              <Label htmlFor="cost" className="text-xs uppercase tracking-wide text-muted-foreground">
-                Unit cost
-              </Label>
+              <Label htmlFor="cost" className="text-xs uppercase tracking-wide text-muted-foreground">Unit cost</Label>
               <div className="flex h-12 items-center rounded-md border bg-card px-3">
                 <span className="text-muted-foreground">$</span>
                 <input
                   id="cost"
                   inputMode="decimal"
-                  value={cost !== '' ? cost : (selectedItem ? String(selectedItem.unit_cost) : '')}
+                  value={cost !== '' ? cost : selected ? String(selected.unit_cost) : ''}
                   onChange={(e) => setCost(e.target.value.replace(/[^0-9.]/g, ''))}
                   placeholder="0.00"
                   className="w-full bg-transparent px-2 text-base outline-none"
@@ -206,17 +177,12 @@ export function ShrinkLogSheet({
             </div>
           </div>
 
-          {/* Photo + note */}
           <div className="flex items-center gap-3">
-            <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPhoto} />
+            <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); }} />
             {photo ? (
               <div className="relative">
                 <img src={photo} alt="attachment" className="h-16 w-16 rounded-lg object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setPhoto(undefined)}
-                  className="absolute -right-2 -top-2 rounded-full bg-destructive p-0.5 text-destructive-foreground"
-                >
+                <button type="button" onClick={() => setPhoto(undefined)} className="absolute -right-2 -top-2 rounded-full bg-destructive p-0.5 text-destructive-foreground">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -228,16 +194,12 @@ export function ShrinkLogSheet({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="note" className="text-xs uppercase tracking-wide text-muted-foreground">
-              Note (optional)
-            </Label>
+            <Label htmlFor="note" className="text-xs uppercase tracking-wide text-muted-foreground">Note (optional)</Label>
             <Textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything worth flagging…" />
           </div>
 
           <div className="flex gap-3 pt-1">
-            <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>
-              Done
-            </Button>
+            <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>Done</Button>
             <Button className="flex-[2]" disabled={!canSubmit} onClick={submit}>
               Log shrink{total > 0 ? ` · ${money(total, { cents: true })}` : ''}
             </Button>

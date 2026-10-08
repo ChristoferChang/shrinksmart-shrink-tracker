@@ -7,67 +7,77 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
+  Spinner,
   useIsMobile,
+  useServingInvoke,
 } from '@databricks/appkit-ui/react';
 import { MessageSquareText, Send, Sparkles } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
-import { generateAnswer, starterQuestions, type ChatScope } from '../lib/shrinkChat';
-import type { DepartmentId } from '../lib/types';
 import { DEPARTMENTS } from '../lib/departments';
+import { buildContext, buildMessages, starterQuestions, type ChatMessage } from '../lib/shrinkChat';
+import type { DepartmentId } from '../lib/types';
 
-interface Msg {
+interface UiMsg {
   role: 'user' | 'assistant';
-  text: string;
-  scopeLabel?: string;
+  content: string;
 }
 
 function deptFromPath(pathname: string): DepartmentId | undefined {
   const m = pathname.match(/^\/dept\/([^/]+)/);
-  if (!m) return undefined;
-  return DEPARTMENTS.find((d) => d.id === m[1])?.id;
+  return m ? DEPARTMENTS.find((d) => d.id === m[1])?.id : undefined;
+}
+
+function answerText(data: unknown): string {
+  const d = data as { choices?: { message?: { content?: string } }[] } | null;
+  return d?.choices?.[0]?.message?.content?.trim() || "I couldn't generate an answer from the data for that one.";
 }
 
 export function ShrinkChatPanel() {
-  const { entries, dataset, storeId, currentStore } = useAppStore();
+  const { shrinkEntries, markdownItems, storeId, currentStore } = useAppStore();
   const location = useLocation();
   const lockDept = deptFromPath(location.pathname);
   const isMobile = useIsMobile();
 
+  const { invoke, loading, error } = useServingInvoke({}, { alias: 'llm' });
+
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
-  const [messages, setMessages] = useState<Msg[]>([]);
-  const [scope, setScope] = useState<ChatScope | null>(null);
+  const [messages, setMessages] = useState<UiMsg[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const starters = starterQuestions(lockDept);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-  }, [messages, open]);
+  }, [messages, loading, open]);
 
-  function ask(question: string) {
+  async function ask(question: string) {
     const q = question.trim();
-    if (!q) return;
-    const result = generateAnswer(q, scope, { entries, forecastDays: dataset.forecastDays, storeId, lockDept });
-    setScope(result.scope);
-    setMessages((prev) => [
-      ...prev,
-      { role: 'user', text: q },
-      { role: 'assistant', text: result.text, scopeLabel: result.scopeLabel },
-    ]);
+    if (!q || loading) return;
     setInput('');
+    const history: ChatMessage[] = messages.map((m) => ({ role: m.role, content: m.content }));
+    setMessages((prev) => [...prev, { role: 'user', content: q }]);
+
+    const context = buildContext({
+      entries: shrinkEntries,
+      markdownItems,
+      storeId,
+      storeName: `${currentStore.name} (${currentStore.city})`,
+      lockDept,
+    });
+    const payload = buildMessages(history, q, context);
+
+    const data = await invoke({ messages: payload, max_tokens: 700, temperature: 0.2 });
+    setMessages((prev) => [...prev, { role: 'assistant', content: answerText(data) }]);
   }
 
-  const scopeNote = lockDept ? `Scoped to ${DEPARTMENTS.find((d) => d.id === lockDept)?.name} · ${currentStore.name}` : `All departments · ${currentStore.name}`;
+  const scopeNote = lockDept
+    ? `Scoped to ${DEPARTMENTS.find((d) => d.id === lockDept)?.name} · ${currentStore.name}`
+    : `All departments · ${currentStore.name}`;
 
   return (
     <>
-      {/* Floating entry point — persistent across navigation */}
-      <Button
-        onClick={() => setOpen(true)}
-        className="fixed bottom-5 right-5 z-40 h-14 gap-2 rounded-full px-5 shadow-lg"
-        size="lg"
-      >
+      <Button onClick={() => setOpen(true)} className="fixed bottom-5 right-5 z-40 h-14 gap-2 rounded-full px-5 shadow-lg" size="lg">
         <MessageSquareText className="h-5 w-5" />
         ShrinkChat
       </Button>
@@ -78,15 +88,15 @@ export function ShrinkChatPanel() {
             <SheetTitle className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary" /> ShrinkChat
             </SheetTitle>
-            <SheetDescription>{scopeNote}</SheetDescription>
+            <SheetDescription>{scopeNote} · powered by Claude</SheetDescription>
           </SheetHeader>
 
           <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
             {messages.length === 0 ? (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
-                  Ask about shrink in plain language — I'll pull the logged entries for the scope, rank what drove the
-                  dollars, and cross-check against the forecast.
+                  Ask about shrink, pace, or markdown risk in plain language. Answers are reasoned by Claude over the
+                  live forecast, pace, markdown status, and logged shrink for this scope.
                 </p>
                 <div className="space-y-2">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Try asking</p>
@@ -112,16 +122,23 @@ export function ShrinkChatPanel() {
                         : 'max-w-[90%] rounded-2xl rounded-bl-sm bg-muted px-3.5 py-2.5 text-sm text-foreground'
                     }
                   >
-                    <p className="whitespace-pre-wrap leading-relaxed">{m.text}</p>
-                    {m.scopeLabel ? (
-                      <p className="mt-1.5 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                        {m.scopeLabel}
-                      </p>
-                    ) : null}
+                    <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
                   </div>
                 </div>
               ))
             )}
+            {loading ? (
+              <div className="flex justify-start">
+                <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm bg-muted px-3.5 py-2.5 text-sm text-muted-foreground">
+                  <Spinner className="h-4 w-4" /> Reasoning over the data…
+                </div>
+              </div>
+            ) : null}
+            {error ? (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                ShrinkChat couldn't reach the model: {error}
+              </div>
+            ) : null}
           </div>
 
           {messages.length > 0 ? (
@@ -139,13 +156,7 @@ export function ShrinkChatPanel() {
             </div>
           ) : null}
 
-          <form
-            className="flex items-end gap-2 border-t p-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              ask(input);
-            }}
-          >
+          <form className="flex items-end gap-2 border-t p-3" onSubmit={(e) => { e.preventDefault(); ask(input); }}>
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -156,15 +167,15 @@ export function ShrinkChatPanel() {
                 }
               }}
               rows={1}
-              placeholder="Ask about shrink…"
+              placeholder="Ask about shrink, pace, or markdowns…"
               className="max-h-28 flex-1 resize-none rounded-lg border bg-card px-3 py-2 text-sm outline-none focus:border-primary"
             />
-            <Button type="submit" size="icon" className="h-10 w-10 shrink-0" disabled={!input.trim()}>
+            <Button type="submit" size="icon" className="h-10 w-10 shrink-0" disabled={!input.trim() || loading}>
               <Send className="h-4 w-4" />
             </Button>
           </form>
           <p className="px-4 pb-3 text-[11px] text-muted-foreground">
-            Answers are grounded only in logged shrink + forecast data for this store. Prototype reasoning — verify
+            Grounded in this store's forecast + logged data and generated by Claude via Databricks Model Serving. Verify
             before acting.
           </p>
         </SheetContent>
