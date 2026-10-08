@@ -1,9 +1,10 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { CENTER_PRODUCT_BY_ID, MARKDOWN_ITEMS, MARKDOWN_OUTCOMES, STORES, initialMarkdownConfig, seedShrinkEntries } from '../lib/catalog';
+import { CENTER_PRODUCT_BY_ID, MARKDOWN_ITEMS, MARKDOWN_OUTCOMES, PRODUCT_BY_ID, STORES, initialMarkdownConfig, seedMarkdownEvents, seedShrinkEntries } from '../lib/catalog';
 import type {
   DepartmentId,
   MarkdownAction,
   MarkdownConfigState,
+  MarkdownEvent,
   MarkdownItem,
   MarkdownOutcome,
   PullLocation,
@@ -42,6 +43,7 @@ interface AppStore {
 
   markdownItems: MarkdownItem[]; // live, all stores
   markdownActions: MarkdownAction[];
+  markdownEvents: MarkdownEvent[]; // historical markdown ledger (trends)
   markDown: (itemId: string, pct: number) => void;
   recordSale: (itemId: string, n?: number) => void;
   markdownTakenFor: (itemId: string) => MarkdownAction | undefined;
@@ -66,6 +68,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [shrinkEntries, setShrinkEntries] = useState<ShrinkEntry[]>(() => seedShrinkEntries());
   const [markdownItems, setMarkdownItems] = useState<MarkdownItem[]>(() => MARKDOWN_ITEMS.map((m) => ({ ...m })));
   const [markdownActions, setMarkdownActions] = useState<MarkdownAction[]>([]);
+  const [markdownEvents, setMarkdownEvents] = useState<MarkdownEvent[]>(() => seedMarkdownEvents());
   const [checkedTasks, setCheckedTasks] = useState<Set<string>>(() => new Set());
   const [markdownConfig, setMarkdownConfig] = useState<MarkdownConfigState>(() => initialMarkdownConfig());
 
@@ -116,10 +119,36 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
 
     const markDown = (itemId: string, pct: number) => {
       const item = markdownItems.find((m) => m.id === itemId);
+      const ts = new Date().toISOString();
       setMarkdownActions((prev) => [
         ...prev.filter((a) => a.markdown_item_id !== itemId),
-        { markdown_item_id: itemId, markdown_pct_applied: pct, qty_at_markdown: item?.qty_remaining ?? 0, timestamp: new Date().toISOString() },
+        { markdown_item_id: itemId, markdown_pct_applied: pct, qty_at_markdown: item?.qty_remaining ?? 0, timestamp: ts },
       ]);
+      // Also record it in the markdown-trends ledger.
+      if (item) {
+        const prod = item.product_id ? PRODUCT_BY_ID[item.product_id] : undefined;
+        const qty = item.qty_remaining;
+        setMarkdownEvents((prev) => [
+          {
+            id: `mde-${Date.now().toString(36)}`,
+            store_id: item.store_id,
+            department_id: item.department_id,
+            item_name: item.name,
+            product_id: item.product_id,
+            supplier_id: prod?.supplier_id,
+            supplier_name: prod?.supplier_name,
+            brand_name: prod?.brand_name,
+            product_group: prod?.product_group ?? item.name,
+            markdown_pct: pct,
+            qty,
+            unit_cost: item.unit_cost,
+            cost_value: Math.round(qty * item.unit_cost * 100) / 100,
+            reason: 'close-of-day',
+            timestamp: ts,
+          },
+          ...prev,
+        ]);
+      }
     };
 
     const recordSale = (itemId: string, n = 1) => {
@@ -191,6 +220,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       logCenterPull,
       markdownItems,
       markdownActions,
+      markdownEvents,
       markDown,
       recordSale,
       markdownTakenFor: (itemId: string) => markdownActions.find((a) => a.markdown_item_id === itemId),
@@ -204,7 +234,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       updateItemTier,
       toggleItemUseDefault,
     };
-  }, [storeId, shrinkEntries, markdownItems, markdownActions, checkedTasks, markdownConfig]);
+  }, [storeId, shrinkEntries, markdownItems, markdownActions, markdownEvents, checkedTasks, markdownConfig]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

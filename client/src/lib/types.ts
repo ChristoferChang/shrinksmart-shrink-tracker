@@ -211,3 +211,20 @@ export interface MarkdownAction {
   qty_at_markdown: number;
   timestamp: string;
 }
+
+// A historical markdown event — one product marked down to clear before it
+// expires. The ledger of these powers Markdown Trends (which items/brands get
+// repeatedly marked down, so the business can address it strategically).
+export interface MarkdownEvent extends SupplierAttribution {
+  id: string;
+  store_id: string;
+  department_id: DepartmentId;
+  item_name: string;
+  product_id?: string;
+  markdown_pct: number;
+  qty: number;
+  unit_cost: number;
+  cost_value: number; // qty × unit_cost — cost basis of product marked down
+  reason: string; // day-old / ripeness / sell-by / close-of-day
+  timestamp: string; // ISO
+}

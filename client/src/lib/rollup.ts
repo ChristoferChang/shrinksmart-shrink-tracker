@@ -1,6 +1,6 @@
 import { categoryLabel, categoryType } from './departments';
 import { DEPT_LEADS } from './catalog';
-import type { DepartmentId, ShrinkEntry } from './types';
+import type { DepartmentId, MarkdownEvent, ShrinkEntry } from './types';
 
 export const UNCATEGORIZED = 'uncategorized';
 
@@ -386,6 +386,103 @@ export function centerCategoryRollup(entries: ShrinkEntry[]): RankedGroup[] {
     map.set(e.pull_category, g);
   }
   return [...map.values()].sort((a, b) => b.dollars - a.dollars);
+}
+
+// ---- Markdown trends (recurring markdowns = strategic signal) ----------
+export interface MarkdownItemTrend {
+  key: string;
+  item_name: string;
+  brand_name?: string;
+  supplier_name?: string;
+  department_id: DepartmentId;
+  product_group?: string;
+  reason: string;
+  count: number;
+  dollars: number; // cost basis marked down
+  qty: number;
+  weeksActive: number; // distinct weeks (of `weeks`) with a markdown
+  chronic: boolean;
+}
+export function markdownItemTrends(events: MarkdownEvent[], weeks = 6): MarkdownItemTrend[] {
+  const buckets = lastNWeeks(weeks);
+  const map = new Map<string, MarkdownEvent[]>();
+  for (const e of events) {
+    const key = `${e.item_name}|${e.brand_name ?? ''}`;
+    (map.get(key) ?? map.set(key, []).get(key)!).push(e);
+  }
+  const out: MarkdownItemTrend[] = [];
+  for (const [key, ev] of map) {
+    const first = ev[0];
+    const weeksActive = buckets.filter((b) =>
+      ev.some((e) => {
+        const t = new Date(e.timestamp).getTime();
+        return t >= b.start.getTime() && t <= b.end.getTime();
+      })
+    ).length;
+    out.push({
+      key,
+      item_name: first.item_name,
+      brand_name: first.brand_name,
+      supplier_name: first.supplier_name,
+      department_id: first.department_id,
+      product_group: first.product_group,
+      reason: first.reason,
+      count: ev.length,
+      dollars: Math.round(ev.reduce((s, e) => s + e.cost_value, 0)),
+      qty: ev.reduce((s, e) => s + e.qty, 0),
+      weeksActive,
+      chronic: weeksActive >= Math.ceil(weeks * 0.67),
+    });
+  }
+  return out.sort((a, b) => b.weeksActive - a.weeksActive || b.dollars - a.dollars);
+}
+
+export function markdownBySupplier(events: MarkdownEvent[]): RankedGroup[] {
+  const map = new Map<string, RankedGroup>();
+  for (const e of events) {
+    const key = e.supplier_id ?? 'unknown';
+    const g = map.get(key) ?? { key, label: e.supplier_name ?? 'Unknown', dollars: 0, units: 0, count: 0, type: e.brand_name };
+    g.dollars += e.cost_value;
+    g.units += e.qty;
+    g.count += 1;
+    map.set(key, g);
+  }
+  return [...map.values()].map((g) => ({ ...g, dollars: Math.round(g.dollars) })).sort((a, b) => b.dollars - a.dollars);
+}
+
+export function markdownByDepartment(events: MarkdownEvent[]): RankedGroup[] {
+  const map = new Map<string, RankedGroup>();
+  for (const e of events) {
+    const g = map.get(e.department_id) ?? { key: e.department_id, label: e.department_id, dollars: 0, units: 0, count: 0 };
+    g.dollars += e.cost_value;
+    g.units += e.qty;
+    g.count += 1;
+    map.set(e.department_id, g);
+  }
+  return [...map.values()].map((g) => ({ ...g, dollars: Math.round(g.dollars) })).sort((a, b) => b.dollars - a.dollars);
+}
+
+export function markdownWeeklyTrend(events: MarkdownEvent[], weeks = 6): { week: string; markdown: number }[] {
+  return lastNWeeks(weeks).map((w) => {
+    const s = w.start.getTime();
+    const e = w.end.getTime();
+    let sum = 0;
+    for (const ev of events) {
+      const t = new Date(ev.timestamp).getTime();
+      if (t >= s && t <= e) sum += ev.cost_value;
+    }
+    return { week: w.label, markdown: Math.round(sum) };
+  });
+}
+
+export function filterMarkdownEvents(events: MarkdownEvent[], opts: { store_id?: string; range?: DateRange }): MarkdownEvent[] {
+  const s = opts.range ? opts.range.start.getTime() : -Infinity;
+  const e = opts.range ? opts.range.end.getTime() : Infinity;
+  return events.filter((x) => {
+    if (opts.store_id && x.store_id !== opts.store_id) return false;
+    const t = new Date(x.timestamp).getTime();
+    return t >= s && t <= e;
+  });
 }
 
 // Day-of-week breakdown (for "waste on Sundays" style questions).

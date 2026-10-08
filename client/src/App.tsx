@@ -24,11 +24,13 @@ import { DistrictStoreDetail } from './pages/DistrictStoreDetail';
 import { MarkdownSettings } from './pages/MarkdownSettings';
 import { CenterStoreView } from './pages/CenterStoreView';
 import { SupplierAnalytics } from './pages/SupplierAnalytics';
+import { MarkdownTrends } from './pages/MarkdownTrends';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/manager', label: 'Store Manager', end: false },
   { to: '/suppliers', label: 'Suppliers', end: false },
+  { to: '/markdown-trends', label: 'Markdown Trends', end: false },
   { to: '/district', label: 'District', end: false },
   { to: '/settings', label: 'Markdown Settings', end: false },
 ];
@@ -140,6 +142,7 @@ const router = createBrowserRouter([
       { path: '/dept/:deptId', element: <DeptLeadView /> },
       { path: '/center', element: <CenterStoreView /> },
       { path: '/suppliers', element: <SupplierAnalytics /> },
+      { path: '/markdown-trends', element: <MarkdownTrends /> },
       { path: '/manager', element: <StoreManagerView /> },
       { path: '/district', element: <DistrictView /> },
       { path: '/district/:storeId', element: <DistrictStoreDetail /> },

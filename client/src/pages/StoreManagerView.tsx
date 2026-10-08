@@ -283,7 +283,7 @@ export function StoreManagerView() {
       <Card className="shadow-sm">
         <CardHeader className="flex-row items-center justify-between gap-2 pb-2">
           <CardTitle className="flex items-center gap-2 text-base"><TicketPercent className="h-4 w-4" /> Markdown follow-through <span className="text-xs font-normal text-muted-foreground">· live, right now</span></CardTitle>
-          <Link to="/settings" className="text-sm font-medium text-primary hover:underline">Markdown settings →</Link>
+          <Link to="/markdown-trends" className="text-sm font-medium text-primary hover:underline">Markdown trends →</Link>
         </CardHeader>
         <CardContent>
           {mdRecs.length === 0 ? (

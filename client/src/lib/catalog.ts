@@ -4,6 +4,7 @@ import type {
   DepartmentId,
   Ingredient,
   MarkdownConfigState,
+  MarkdownEvent,
   MarkdownItem,
   MarkdownOutcome,
   PrepWindow,
@@ -742,6 +743,72 @@ function pickFreshItem(
     return { name: it.name, cost: it.unit_cost, supplier_id: it.supplier_id, product_group: it.product_group };
   }
   return { name: 'Item', cost: 2 };
+}
+
+// ---- Seeded markdown-event history (powers Markdown Trends) ------------
+// Recurring markdown offenders. `chronic` items get marked down most days —
+// a standing problem the business should address (par levels / sourcing).
+interface MarkdownProne {
+  department_id: DepartmentId;
+  name: string;
+  product_id?: string;
+  supplier_id: string;
+  product_group: string;
+  unit_cost: number;
+  pct: number;
+  reason: string;
+  freq: number; // daily probability of a markdown
+}
+const MARKDOWN_PRONE: MarkdownProne[] = [
+  // Chronic — marked down almost every week (standing problems)
+  { department_id: 'bakery', name: 'Artisan Sourdough', product_id: 'bak-sourdough', supplier_id: 'hearthstone', product_group: 'Artisan Sourdough', unit_cost: 1.4, pct: 30, reason: 'day-old', freq: 0.9 },
+  { department_id: 'produce', name: 'Shredded Lettuce', supplier_id: 'greenline', product_group: 'Shredded Lettuce', unit_cost: 1.49, pct: 30, reason: 'ripeness', freq: 0.82 },
+  { department_id: 'deli', name: 'Italian Sub (grab & go)', product_id: 'deli-italian', supplier_id: 'delisupply', product_group: 'Italian Sub', unit_cost: 3.1, pct: 25, reason: 'close-of-day', freq: 0.75 },
+  { department_id: 'deli', name: 'Chicken Tender Sub (grab & go)', product_id: 'deli-tender', supplier_id: 'delisupply', product_group: 'Chicken Tender Sub', unit_cost: 2.8, pct: 25, reason: 'close-of-day', freq: 0.45 },
+  // Intermittent — recur some weeks, not chronic
+  { department_id: 'bakery', name: 'Dinner Rolls (dozen)', product_id: 'bak-rolls', supplier_id: 'hearthstone', product_group: 'Dinner Rolls', unit_cost: 0.9, pct: 35, reason: 'day-old', freq: 0.22 },
+  { department_id: 'produce', name: 'Strawberries', supplier_id: 'freshco', product_group: 'Strawberries', unit_cost: 1.6, pct: 30, reason: 'ripeness', freq: 0.22 },
+  { department_id: 'seafood', name: 'Atlantic Salmon', supplier_id: 'oceanbest', product_group: 'Salmon', unit_cost: 11.99, pct: 30, reason: 'sell-by', freq: 0.14 },
+  { department_id: 'meat', name: 'Ribeye Steak', supplier_id: 'primecut', product_group: 'Ribeye', unit_cost: 9.5, pct: 30, reason: 'sell-by', freq: 0.12 },
+];
+
+export function seedMarkdownEvents(): MarkdownEvent[] {
+  const events: MarkdownEvent[] = [];
+  let seq = 0;
+  const id = () => `md-${(seq++).toString(36).padStart(5, '0')}`;
+  for (const store of STORES) {
+    const rng = makeRng(hash(store.id) ^ 0x9e3779b9);
+    const scale = store.id === 'store-0642' ? 1.15 : store.id === 'store-1455' ? 0.85 : 1;
+    for (let offset = HISTORY_DAYS - 1; offset >= 0; offset--) {
+      const day = new Date();
+      day.setDate(day.getDate() - offset);
+      for (const m of MARKDOWN_PRONE) {
+        if (rng() > m.freq) continue;
+        const ts = new Date(day);
+        ts.setHours(16 + Math.floor(rng() * 4), Math.floor(rng() * 60), 0, 0);
+        const qty = Math.max(1, Math.round(between(rng, 2, m.department_id === 'bakery' ? 10 : 7) * scale));
+        const sup = SUPPLIER_BY_ID[m.supplier_id];
+        events.push({
+          id: id(),
+          store_id: store.id,
+          department_id: m.department_id,
+          item_name: m.name,
+          product_id: m.product_id,
+          supplier_id: m.supplier_id,
+          supplier_name: sup?.name,
+          brand_name: sup?.brand,
+          product_group: m.product_group,
+          markdown_pct: m.pct,
+          qty,
+          unit_cost: m.unit_cost,
+          cost_value: Math.round(qty * m.unit_cost * 100) / 100,
+          reason: m.reason,
+          timestamp: ts.toISOString(),
+        });
+      }
+    }
+  }
+  return events;
 }
 
 // Item choices for the fresh shrink-logging form, per department.

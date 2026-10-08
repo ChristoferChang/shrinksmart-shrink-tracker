@@ -9,7 +9,9 @@ import {
   centerCategoryRollup,
   departmentRate,
   filterEntries,
+  lastNWeeks,
   makeRange,
+  markdownItemTrends,
   productGroupCompare,
   productGroupsWithMultipleSuppliers,
   rankByCategory,
@@ -19,13 +21,14 @@ import {
   totalDollars,
   entryDollars,
 } from './rollup';
-import type { DepartmentId, MarkdownConfigState, MarkdownItem, ShrinkEntry } from './types';
+import type { DepartmentId, MarkdownConfigState, MarkdownEvent, MarkdownItem, ShrinkEntry } from './types';
 import { money } from './format';
 
 export interface ChatContextArgs {
   entries: ShrinkEntry[];
   markdownItems: MarkdownItem[];
   markdownConfig: MarkdownConfigState;
+  markdownEvents: MarkdownEvent[];
   storeId: string;
   storeName: string;
   lockDept?: DepartmentId;
@@ -42,6 +45,7 @@ Rules:
 - When asked what's at risk of not selling through, use the ACTIVE MARKDOWN RECOMMENDATIONS section.
 - For supplier/brand questions ("which supplier expires fastest", "is Supplier X's lettuce still a problem"), use the SUPPLIER / BRAND SHRINK and SUPPLIER COMPARISONS sections. Compare shrink RATE (not raw $) and name the brand/supplier, its rate, and how it compares to the department average or a competing supplier.
 - Center Store shrink is logged expiration-walk pulls (not calculated); for "what center store categories pull the most expired product", use CENTER STORE expired pulls by category.
+- For "what gets marked down the most / chronically", use MARKDOWN TRENDS — call out items marked down in most of the last 6 weeks (chronic), with their brand, department, and $, and suggest a strategic fix (lower par/order, revisit supplier) rather than just a daily discount.
 - If the data does not support a clear answer, say so plainly — do not speculate beyond the data.
 - Keep answers tight: 2–5 sentences, floor-friendly, no markdown headers. Use $ figures. You may use a short dash list for multiple drivers.`;
 
@@ -57,8 +61,8 @@ export function starterQuestions(lockDept?: DepartmentId): string[] {
   return [
     'Why did shrink rise this week?',
     "Which supplier's products expire fastest?",
+    'What items are chronically marked down?',
     'What center store categories pull the most expired product?',
-    "Is Supplier GreenLine's lettuce still a problem this month?",
   ];
 }
 
@@ -171,6 +175,22 @@ export function buildContext(a: ChatContextArgs): string {
     for (const g of groups.slice(0, 4)) {
       const rows = productGroupCompare(scopedAll, g).filter((rr) => rr.rate != null);
       if (rows.length >= 2) lines.push(`  - ${g}: ` + rows.map((rr) => `${rr.brand_name} ${r1(rr.rate!)}`).join(' vs. '));
+    }
+  }
+
+  // ---- Markdown trends (recurring markdowns, last 6 weeks) ----
+  const mdStart = lastNWeeks(6)[0].start.getTime();
+  const mdEvents = a.markdownEvents.filter(
+    (e) => e.store_id === a.storeId && (!a.lockDept || e.department_id === a.lockDept) && new Date(e.timestamp).getTime() >= mdStart
+  );
+  const mdTrends = markdownItemTrends(mdEvents, 6);
+  if (mdTrends.length) {
+    lines.push('');
+    lines.push('MARKDOWN TRENDS (items repeatedly marked down to clear before expiring, last 6 weeks):');
+    for (const t of mdTrends.slice(0, 8)) {
+      lines.push(
+        `  - ${t.item_name}${t.brand_name ? ` (${t.brand_name})` : ''} [${DEPT_BY_ID[t.department_id].short}]: marked down ${t.weeksActive} of 6 weeks, ${money(t.dollars)}, ${t.count} times${t.chronic ? ' — CHRONIC' : ''}`
+      );
     }
   }
 
