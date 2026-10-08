@@ -123,6 +123,7 @@ export function StoreManagerView() {
           <p className="text-sm text-muted-foreground">Shrink, markdowns & forecast execution across all departments · {range.label}</p>
         </div>
         <div className="flex items-center gap-2">
+          <span className="hidden text-sm text-muted-foreground sm:inline">Period</span>
           <Select value={rangeKey} onValueChange={(v) => setRangeKey(v as RangeKey)}>
             <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -137,16 +138,20 @@ export function StoreManagerView() {
         </div>
       </div>
 
+      <p className="-mt-2 text-xs text-muted-foreground">
+        Boxes and charts below cover <span className="font-medium text-foreground">{range.label}</span> unless noted. Markdown
+        recommendations reflect live status right now.</p>
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <KpiStat label="Total shrink $" value={money(total)} sub={<CalculatedTag />} tone="destructive" />
-        <KpiStat label="Top loss driver" value={topCat ? money(topCat.dollars) : '—'} sub={topCat ? topCat.label : 'no data'} tone="warning" />
-        <KpiStat label="Markdown $ recoverable" value={money(recoverable)} sub="active recs, not yet taken" tone="success" icon={<TicketPercent className="h-4 w-4" />} />
-        <KpiStat label="Markdowns acted" value={`${actedCount}/${mdRecs.length}`} sub="follow-through today" tone={actedCount >= mdRecs.length && mdRecs.length > 0 ? 'success' : 'default'} />
+        <KpiStat label={`Total shrink $ · ${range.label}`} value={money(total)} sub={<span className="flex items-center gap-1.5">{scoped.length} events <CalculatedTag /></span>} tone="destructive" />
+        <KpiStat label={`Top loss driver · ${range.label}`} value={topCat ? money(topCat.dollars) : '—'} sub={topCat ? topCat.label : 'no data'} tone="warning" />
+        <KpiStat label="Markdown $ recoverable" value={money(recoverable)} sub="live · not yet taken" tone="success" icon={<TicketPercent className="h-4 w-4" />} />
+        <KpiStat label="Markdowns acted" value={`${actedCount}/${mdRecs.length}`} sub="live · today's recs" tone={actedCount >= mdRecs.length && mdRecs.length > 0 ? 'success' : 'default'} />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="shadow-sm">
-          <CardHeader className="pb-1"><CardTitle className="flex items-center justify-between gap-2 text-base">Shrink $ by department <CalculatedTag /></CardTitle></CardHeader>
+          <CardHeader className="pb-1"><CardTitle className="flex items-center justify-between gap-2 text-base"><span>Shrink $ by department <span className="text-xs font-normal text-muted-foreground">· {range.label}</span></span> <CalculatedTag /></CardTitle></CardHeader>
           <CardContent>
             {deptChartData.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">No shrink logged in this period.</p>
@@ -170,7 +175,7 @@ export function StoreManagerView() {
         </Card>
 
         <Card className="shadow-sm">
-          <CardHeader className="pb-1"><CardTitle className="text-base">Daily shrink $ trend</CardTitle></CardHeader>
+          <CardHeader className="pb-1"><CardTitle className="text-base">Daily shrink $ trend <span className="text-xs font-normal text-muted-foreground">· {range.label}</span></CardTitle></CardHeader>
           <CardContent>
             {trendData.length <= 1 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">Pick a wider range to see the trend.</p>
@@ -183,7 +188,7 @@ export function StoreManagerView() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="shadow-sm">
-          <CardHeader className="pb-2"><CardTitle className="text-base">What's driving loss (storewide)</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base">What's driving loss (storewide) <span className="text-xs font-normal text-muted-foreground">· {range.label}</span></CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <DriverList groups={byCat} interpretType onSelect={(key) => setDrill({ type: 'category', key })} selectedKey={drill?.type === 'category' ? drill.key : undefined} />
             <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
@@ -195,7 +200,7 @@ export function StoreManagerView() {
         </Card>
 
         <Card className="shadow-sm">
-          <CardHeader className="pb-2"><CardTitle className="text-base">Department comparison</CardTitle></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base">Department comparison <span className="text-xs font-normal text-muted-foreground">· {range.label} vs. 4-wk avg</span></CardTitle></CardHeader>
           <CardContent>
             <ul className="divide-y">
               {deptStats.map((s) => {
@@ -204,7 +209,7 @@ export function StoreManagerView() {
                   <li key={s.dept.id} className="flex items-center justify-between gap-3 py-2.5">
                     <button type="button" onClick={() => setDrill({ type: 'dept', key: s.dept.id })} className="min-w-0 text-left">
                       <p className="text-sm font-medium text-foreground">{s.dept.short}</p>
-                      <p className="text-xs text-muted-foreground">{money(s.cur)} this period · {money(s.baseline)} baseline</p>
+                      <p className="text-xs text-muted-foreground">{money(s.cur)} {range.label.toLowerCase()} · {money(s.baseline)} baseline</p>
                     </button>
                     <span className={`flex shrink-0 items-center gap-1 text-sm font-medium ${worse ? 'text-destructive' : 'text-success'}`}>
                       {worse ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
@@ -223,7 +228,7 @@ export function StoreManagerView() {
       <Card className="shadow-sm">
         <CardHeader className="pb-2">
           <CardTitle className="flex flex-wrap items-center gap-2 text-base">
-            Shrink categorized vs. uncategorized
+            Shrink categorized vs. uncategorized <span className="text-xs font-normal text-muted-foreground">· {range.label}</span>
             <Badge variant={split.pctCategorized >= 0.8 ? 'secondary' : 'destructive'}>{pct(split.pctCategorized)} categorized</Badge>
             <span className="ml-auto text-xs font-normal text-muted-foreground">
               {money(split.uncategorized)} uncategorized — still counted in full
@@ -274,7 +279,7 @@ export function StoreManagerView() {
       {/* Markdown follow-through */}
       <Card className="shadow-sm">
         <CardHeader className="flex-row items-center justify-between gap-2 pb-2">
-          <CardTitle className="flex items-center gap-2 text-base"><TicketPercent className="h-4 w-4" /> Markdown follow-through</CardTitle>
+          <CardTitle className="flex items-center gap-2 text-base"><TicketPercent className="h-4 w-4" /> Markdown follow-through <span className="text-xs font-normal text-muted-foreground">· live, right now</span></CardTitle>
           <Link to="/settings" className="text-sm font-medium text-primary hover:underline">Markdown settings →</Link>
         </CardHeader>
         <CardContent>
@@ -309,7 +314,8 @@ export function StoreManagerView() {
         <Card className="shadow-sm">
           <CardHeader className="flex-row items-center justify-between gap-2 pb-2">
             <CardTitle className="text-base">
-              Entries · {drill.type === 'dept' ? DEPT_BY_ID[drill.key as DepartmentId].name : categoryLabel(drill.key)}
+              Entries · {drill.type === 'dept' ? DEPT_BY_ID[drill.key as DepartmentId].name : categoryLabel(drill.key)}{' '}
+              <span className="text-xs font-normal text-muted-foreground">· {range.label}</span>
             </CardTitle>
             <Button variant="ghost" size="sm" onClick={() => setDrill(null)}>Clear</Button>
           </CardHeader>
