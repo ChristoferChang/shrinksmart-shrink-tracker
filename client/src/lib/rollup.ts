@@ -202,6 +202,34 @@ export function dailyDollars(entries: ShrinkEntry[], range: DateRange): DayPoint
   return out;
 }
 
+// Trailing weekly buckets (most recent last) for multi-week trend charts.
+export interface WeekBucket {
+  label: string;
+  start: Date;
+  end: Date;
+}
+export function lastNWeeks(n: number, now = new Date()): WeekBucket[] {
+  const today = startOfDay(now);
+  const buckets: WeekBucket[] = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const end = endOfDay(addDays(today, -i * 7));
+    const start = startOfDay(addDays(end, -6));
+    buckets.push({ label: start.toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }), start, end });
+  }
+  return buckets;
+}
+
+export function dollarsInRange(entries: ShrinkEntry[], start: Date, end: Date): number {
+  const s = start.getTime();
+  const e = end.getTime();
+  let sum = 0;
+  for (const x of entries) {
+    const t = new Date(x.timestamp).getTime();
+    if (t >= s && t <= e) sum += entryDollars(x);
+  }
+  return sum;
+}
+
 // Day-of-week breakdown (for "waste on Sundays" style questions).
 export function byWeekday(entries: ShrinkEntry[]): { dow: string; dollars: number }[] {
   const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

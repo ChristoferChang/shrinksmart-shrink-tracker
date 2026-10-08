@@ -339,7 +339,7 @@ function makeRng(seed: number) {
 const pick = <T>(rng: () => number, arr: T[]) => arr[Math.floor(rng() * arr.length)];
 const between = (rng: () => number, lo: number, hi: number) => lo + rng() * (hi - lo);
 
-const HISTORY_DAYS = 28;
+const HISTORY_DAYS = 56; // ~8 weeks — covers the 6-week trend + month-over-month
 
 // One department lead per department (for categorization-engagement metrics).
 export const DEPT_LEADS: Record<DepartmentId, string> = {

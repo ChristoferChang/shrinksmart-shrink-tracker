@@ -20,6 +20,7 @@ import { HomePage } from './pages/HomePage';
 import { DeptLeadView } from './pages/DeptLeadView';
 import { StoreManagerView } from './pages/StoreManagerView';
 import { DistrictView } from './pages/DistrictView';
+import { DistrictStoreDetail } from './pages/DistrictStoreDetail';
 import { MarkdownSettings } from './pages/MarkdownSettings';
 
 const NAV = [
@@ -136,6 +137,7 @@ const router = createBrowserRouter([
       { path: '/dept/:deptId', element: <DeptLeadView /> },
       { path: '/manager', element: <StoreManagerView /> },
       { path: '/district', element: <DistrictView /> },
+      { path: '/district/:storeId', element: <DistrictStoreDetail /> },
       { path: '/settings', element: <MarkdownSettings /> },
       { path: '/settings/:deptId', element: <MarkdownSettings /> },
     ],
