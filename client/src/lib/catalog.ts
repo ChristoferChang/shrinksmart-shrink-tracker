@@ -35,6 +35,10 @@ export const SUPPLIERS: Supplier[] = [
   { id: 'sunrise', name: 'Sunrise Baking Co', brand: 'Sunrise' },
   { id: 'goldenloaf', name: 'Golden Loaf', brand: 'Golden Loaf' },
   { id: 'dairyvalley', name: 'Dairy Valley', brand: 'Dairy Valley' },
+  { id: 'frostline', name: 'FrostLine Foods', brand: 'FrostLine' },
+  { id: 'delifresh', name: 'DeliFresh Packaged', brand: 'DeliFresh' },
+  { id: 'sweettooth', name: 'SweetTooth Co', brand: 'SweetTooth' },
+  { id: 'pawpantry', name: 'PawPantry', brand: 'PawPantry' },
 ];
 export const SUPPLIER_BY_ID: Record<string, Supplier> = Object.fromEntries(SUPPLIERS.map((s) => [s.id, s]));
 
@@ -305,7 +309,18 @@ export const FRESH_ITEMS: Record<'meat' | 'seafood' | 'produce', FreshItem[]> = 
 // ---- Center Store packaged goods (no prep/forecast cycle) --------------
 // Ordered roughly by how often product gets pulled on an expiration walk:
 // short-dated DSD bread & dairy pull constantly; health & beauty rarely.
-export const CENTER_CATEGORIES = ['Bread', 'Dairy', 'Snacks', 'Beverages', 'Canned goods', 'Health & Beauty'] as const;
+export const CENTER_CATEGORIES = [
+  'Bread',
+  'Dairy',
+  'Refrigerated',
+  'Frozen',
+  'Snacks',
+  'Beverages',
+  'Candy',
+  'Canned goods',
+  'Pet',
+  'Health & Beauty',
+] as const;
 export const CENTER_PRODUCTS: CenterProduct[] = [
   // Bread — vendor/DSD bread lives in center store aisles, pulled the most
   { id: 'cs-wheat', name: 'Wheat Sandwich Bread', unit_cost: 2.49, pull_category: 'Bread', supplier_id: 'sunrise', product_group: 'Sandwich Bread', pull_weight: 10 },
@@ -319,16 +334,30 @@ export const CENTER_PRODUCTS: CenterProduct[] = [
   { id: 'cs-yogurt', name: 'Greek Yogurt', unit_cost: 1.29, pull_category: 'Dairy', supplier_id: 'dairyvalley', product_group: 'Yogurt', pull_weight: 7 },
   { id: 'cs-creamer', name: 'Coffee Creamer', unit_cost: 2.99, pull_category: 'Dairy', supplier_id: 'dairyvalley', product_group: 'Creamer', pull_weight: 6 },
   { id: 'cs-cheese', name: 'Shredded Cheese', unit_cost: 3.19, pull_category: 'Dairy', supplier_id: 'dairyvalley', product_group: 'Cheese', pull_weight: 5 },
+  // Refrigerated packaged — short-dated grab items, pull often
+  { id: 'cs-hummus', name: 'Hummus', unit_cost: 3.49, pull_category: 'Refrigerated', supplier_id: 'delifresh', product_group: 'Hummus', pull_weight: 4 },
+  { id: 'cs-lunchkit', name: 'Packaged Lunch Kits', unit_cost: 2.99, pull_category: 'Refrigerated', supplier_id: 'delifresh', product_group: 'Lunch Kits', pull_weight: 3.5 },
+  { id: 'cs-dips', name: 'Dips & Salsa', unit_cost: 3.19, pull_category: 'Refrigerated', supplier_id: 'delifresh', product_group: 'Dips', pull_weight: 2.5 },
+  // Frozen — moderate (date-coded freezer product)
+  { id: 'cs-icecream', name: 'Ice Cream', unit_cost: 4.49, pull_category: 'Frozen', supplier_id: 'frostline', product_group: 'Ice Cream', pull_weight: 3 },
+  { id: 'cs-fzmeal', name: 'Frozen Meals', unit_cost: 3.29, pull_category: 'Frozen', supplier_id: 'frostline', product_group: 'Frozen Meals', pull_weight: 2.5 },
+  { id: 'cs-fzpizza', name: 'Frozen Pizza', unit_cost: 5.99, pull_category: 'Frozen', supplier_id: 'frostline', product_group: 'Frozen Pizza', pull_weight: 2 },
   // Snacks — moderate
   { id: 'cs-chips', name: 'Potato Chips', unit_cost: 2.49, pull_category: 'Snacks', supplier_id: 'snacknation', product_group: 'Potato Chips', pull_weight: 3 },
   { id: 'cs-granola', name: 'Granola Bars', unit_cost: 3.29, pull_category: 'Snacks', supplier_id: 'snacknation', product_group: 'Granola Bars', pull_weight: 2.5 },
   // Beverages — moderate
   { id: 'cs-juice', name: 'Bottled Juice', unit_cost: 2.79, pull_category: 'Beverages', supplier_id: 'beverageco', product_group: 'Bottled Juice', pull_weight: 3 },
   { id: 'cs-sports', name: 'Sports Drink', unit_cost: 1.99, pull_category: 'Beverages', supplier_id: 'beverageco', product_group: 'Sports Drink', pull_weight: 2 },
+  // Candy — seasonal/date-coded, light
+  { id: 'cs-choc', name: 'Chocolate Bars', unit_cost: 1.49, pull_category: 'Candy', supplier_id: 'sweettooth', product_group: 'Chocolate', pull_weight: 1.5 },
+  { id: 'cs-seasonal', name: 'Seasonal Candy', unit_cost: 3.99, pull_category: 'Candy', supplier_id: 'sweettooth', product_group: 'Seasonal Candy', pull_weight: 1 },
   // Canned goods — long shelf life, pulled infrequently
   { id: 'cs-soup', name: 'Canned Soup', unit_cost: 1.29, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Canned Soup', pull_weight: 1 },
   { id: 'cs-sauce', name: 'Pasta Sauce', unit_cost: 1.89, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Pasta Sauce', pull_weight: 0.8 },
   { id: 'cs-beans', name: 'Canned Beans', unit_cost: 0.99, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Canned Beans', pull_weight: 0.8 },
+  // Pet — occasional (wet food date codes)
+  { id: 'cs-dogfood', name: 'Wet Dog Food', unit_cost: 1.29, pull_category: 'Pet', supplier_id: 'pawpantry', product_group: 'Dog Food', pull_weight: 1 },
+  { id: 'cs-catfood', name: 'Cat Food Pouches', unit_cost: 0.99, pull_category: 'Pet', supplier_id: 'pawpantry', product_group: 'Cat Food', pull_weight: 0.8 },
   // Health & Beauty — very long shelf life, rarely pulled (lowest)
   { id: 'cs-shampoo', name: 'Shampoo', unit_cost: 4.99, pull_category: 'Health & Beauty', supplier_id: 'wellbeing', product_group: 'Shampoo', pull_weight: 0.3 },
   { id: 'cs-vitamins', name: 'Multivitamins', unit_cost: 8.99, pull_category: 'Health & Beauty', supplier_id: 'wellbeing', product_group: 'Vitamins', pull_weight: 0.3 },
@@ -695,11 +724,12 @@ export function seedShrinkEntries(): ShrinkEntry[] {
       for (let p = 0; p < nPulls; p++) {
         const item = weightedPick(rng, CENTER_PRODUCTS); // short-dated bread/dairy dominate
         const cat = item.pull_category;
-        const perishable = cat === 'Bread' || cat === 'Dairy';
+        const highTurn = cat === 'Bread' || cat === 'Dairy';
+        const chilled = cat === 'Dairy' || cat === 'Beverages' || cat === 'Frozen' || cat === 'Refrigerated';
         const ts = new Date(day);
         ts.setHours(8 + Math.floor(rng() * 11), Math.floor(rng() * 60), 0, 0);
-        const qty = cat === 'Health & Beauty' ? 1 : perishable ? Math.round(between(rng, 2, 6) * scale) : Math.round(between(rng, 1, 3) * scale);
-        const loc: PullLocation = cat === 'Dairy' || cat === 'Beverages' ? 'cooler' : rng() > 0.75 ? 'backroom' : 'shelf';
+        const qty = cat === 'Health & Beauty' ? 1 : highTurn ? Math.round(between(rng, 2, 6) * scale) : Math.round(between(rng, 1, 3) * scale);
+        const loc: PullLocation = chilled ? 'cooler' : rng() > 0.75 ? 'backroom' : 'shelf';
         entries.push(
           makeEvent(
             id(),
@@ -716,7 +746,7 @@ export function seedShrinkEntries(): ShrinkEntry[] {
               pull_location: loc,
               pull_category: cat,
               logged_by: pick(rng, ASSOCIATES),
-              notes: isToday && rng() > 0.6 ? (perishable ? 'Past code date on the DSD rack' : 'End-cap display, past date') : null,
+              notes: isToday && rng() > 0.6 ? (highTurn ? 'Past code date on the DSD rack' : chilled ? 'Past date in the cooler' : 'End-cap display, past date') : null,
               ts: ts.toISOString(),
             },
             rng
