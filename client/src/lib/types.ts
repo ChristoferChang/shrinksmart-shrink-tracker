@@ -5,8 +5,33 @@
 // prepped_ingredient_qty, qty_remaining, close_time, shelf_life_cutoff,
 // markdown_tiers, markdown_taken, markdown_pct_applied, …).
 
-export type DepartmentId = 'deli' | 'bakery' | 'meat' | 'produce' | 'seafood';
+export type DepartmentId = 'deli' | 'bakery' | 'meat' | 'produce' | 'seafood' | 'center';
 export type Role = 'lead' | 'manager' | 'district';
+
+// Supplier / brand attribution. Attached to product & ingredient records so
+// it's available anywhere the item appears (prep, markdown, shrink).
+export interface Supplier {
+  id: string;
+  name: string;
+  brand: string;
+}
+
+export interface SupplierAttribution {
+  supplier_id?: string;
+  supplier_name?: string;
+  brand_name?: string;
+  /** comparable product grouping across suppliers, e.g. "Shredded Lettuce" */
+  product_group?: string;
+}
+
+// Center Store packaged-goods item (no prep/forecast cycle).
+export type PullLocation = 'shelf' | 'cooler' | 'backroom';
+export interface CenterProduct extends SupplierAttribution {
+  id: string;
+  name: string;
+  unit_cost: number;
+  pull_category: string; // canned goods / snacks / health & beauty / beverages
+}
 
 export type CategoryType = 'forecast' | 'execution' | 'external';
 
@@ -30,7 +55,7 @@ export interface Store {
   city: string;
 }
 
-export interface Ingredient {
+export interface Ingredient extends SupplierAttribution {
   id: string;
   name: string;
   unit: string; // lb, slice, ea, head, portion
@@ -50,7 +75,7 @@ export interface DaypartForecast {
   sold_qty: number; // actual so far (0 for not-yet windows)
 }
 
-export interface Product {
+export interface Product extends SupplierAttribution {
   id: string;
   department_id: DepartmentId;
   name: string;
@@ -135,7 +160,7 @@ export interface YieldTrack {
 //   calculated_shrink_qty = received/produced − sold − on_hand (− known waste)
 // The lead optionally ADDS CONTEXT (reason_code + notes/photo); the record
 // exists regardless, so uncategorized shrink can never be hidden.
-export interface ShrinkEntry {
+export interface ShrinkEntry extends SupplierAttribution {
   id: string;
   store_id: string;
   department_id: DepartmentId;
@@ -143,6 +168,16 @@ export interface ShrinkEntry {
   product_id?: string;
   ingredient_id?: string;
   markdown_item_id?: string;
+
+  // How the shrink record came to exist:
+  //  - 'calculated' = fresh departments, derived from POS + inventory feeds
+  //  - 'logged'     = Center Store expiration-walk pull (associate-logged)
+  detection: 'calculated' | 'logged';
+
+  // Center Store expiration-walk fields (present when detection === 'logged')
+  pull_location?: 'shelf' | 'cooler' | 'backroom';
+  pull_category?: string; // center store product category
+  logged_by?: string; // associate / shift (optional)
 
   // --- Source feed quantities (POS + inventory/receiving + production) ---
   received_qty: number; // units received from DC/vendor

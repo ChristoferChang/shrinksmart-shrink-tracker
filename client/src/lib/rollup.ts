@@ -230,6 +230,164 @@ export function dollarsInRange(entries: ShrinkEntry[], start: Date, end: Date): 
   return sum;
 }
 
+// ---- Supplier / brand analytics ---------------------------------------
+// Throughput = cost of goods handled (received × unit cost). 0 for logged
+// Center Store pulls, which have no received/sold feed.
+export function throughputValue(e: ShrinkEntry): number {
+  return (e.received_qty ?? 0) * e.unit_cost;
+}
+
+export interface SupplierRollup {
+  supplier_id: string;
+  supplier_name: string;
+  brand_name?: string;
+  shrink: number;
+  throughput: number;
+  rate: number | null; // shrink$ / throughput$ — null when no throughput (center-only)
+  events: number;
+  units: number;
+  departments: DepartmentId[];
+}
+
+export function supplierRollup(entries: ShrinkEntry[]): SupplierRollup[] {
+  const map = new Map<string, SupplierRollup & { _depts: Set<DepartmentId> }>();
+  for (const e of entries) {
+    if (!e.supplier_id) continue;
+    const g =
+      map.get(e.supplier_id) ??
+      ({
+        supplier_id: e.supplier_id,
+        supplier_name: e.supplier_name ?? e.supplier_id,
+        brand_name: e.brand_name,
+        shrink: 0,
+        throughput: 0,
+        rate: null,
+        events: 0,
+        units: 0,
+        departments: [],
+        _depts: new Set<DepartmentId>(),
+      } as SupplierRollup & { _depts: Set<DepartmentId> });
+    g.shrink += entryDollars(e);
+    g.throughput += throughputValue(e);
+    g.units += e.calculated_shrink_qty;
+    g.events += 1;
+    g._depts.add(e.department_id);
+    map.set(e.supplier_id, g);
+  }
+  return [...map.values()].map((g) => ({
+    supplier_id: g.supplier_id,
+    supplier_name: g.supplier_name,
+    brand_name: g.brand_name,
+    shrink: Math.round(g.shrink * 100) / 100,
+    throughput: Math.round(g.throughput),
+    rate: g.throughput > 0 ? g.shrink / g.throughput : null,
+    events: g.events,
+    units: g.units,
+    departments: [...g._depts],
+  }));
+}
+
+// Rank by shrink RATE (worst first) among suppliers with enough volume, so a
+// big supplier isn't flagged just for having more raw $.
+export function rankSuppliersByRate(rollups: SupplierRollup[], minThroughput = 50): SupplierRollup[] {
+  return [...rollups].sort((a, b) => {
+    const ar = a.rate != null && a.throughput >= minThroughput ? a.rate : -1;
+    const br = b.rate != null && b.throughput >= minThroughput ? b.rate : -1;
+    if (br !== ar) return br - ar;
+    return b.shrink - a.shrink;
+  });
+}
+
+// Blended shrink rate for a department (fresh). Pass excludeSupplierId to get
+// the "rest of department" baseline — so a dominant supplier isn't compared
+// against an average it's itself inflating.
+export function departmentRate(
+  entries: ShrinkEntry[],
+  department_id: DepartmentId,
+  excludeSupplierId?: string
+): number | null {
+  let shrink = 0;
+  let thru = 0;
+  for (const e of entries) {
+    if (e.department_id !== department_id) continue;
+    if (excludeSupplierId && e.supplier_id === excludeSupplierId) continue;
+    shrink += entryDollars(e);
+    thru += throughputValue(e);
+  }
+  return thru > 0 ? shrink / thru : null;
+}
+
+export function weeklySupplierTrend(entries: ShrinkEntry[], supplierId: string, weeks = 6): { week: string; shrink: number }[] {
+  const his = entries.filter((e) => e.supplier_id === supplierId);
+  return lastNWeeks(weeks).map((w) => ({ week: w.label, shrink: Math.round(dollarsInRange(his, w.start, w.end)) }));
+}
+
+export interface SupplierSku {
+  item_name: string;
+  product_group?: string;
+  shrink: number;
+  rate: number | null;
+  stores: string[];
+}
+export function supplierSkuBreakdown(entries: ShrinkEntry[], supplierId: string): SupplierSku[] {
+  const map = new Map<string, { shrink: number; thru: number; stores: Set<string>; group?: string }>();
+  for (const e of entries) {
+    if (e.supplier_id !== supplierId) continue;
+    const g = map.get(e.item_name) ?? { shrink: 0, thru: 0, stores: new Set<string>(), group: e.product_group };
+    g.shrink += entryDollars(e);
+    g.thru += throughputValue(e);
+    g.stores.add(e.store_id);
+    map.set(e.item_name, g);
+  }
+  return [...map.entries()]
+    .map(([item_name, g]) => ({
+      item_name,
+      product_group: g.group,
+      shrink: Math.round(g.shrink * 100) / 100,
+      rate: g.thru > 0 ? g.shrink / g.thru : null,
+      stores: [...g.stores],
+    }))
+    .sort((a, b) => b.shrink - a.shrink);
+}
+
+export interface GroupSupplier {
+  supplier_id: string;
+  supplier_name: string;
+  brand_name?: string;
+  shrink: number;
+  rate: number | null;
+}
+// Compare competing suppliers within one product group (e.g. Shredded Lettuce).
+export function productGroupCompare(entries: ShrinkEntry[], group: string): GroupSupplier[] {
+  const rolls = supplierRollup(entries.filter((e) => e.product_group === group));
+  return rolls
+    .map((r) => ({ supplier_id: r.supplier_id, supplier_name: r.supplier_name, brand_name: r.brand_name, shrink: r.shrink, rate: r.rate }))
+    .sort((a, b) => (b.rate ?? 0) - (a.rate ?? 0));
+}
+
+export function productGroupsWithMultipleSuppliers(entries: ShrinkEntry[]): string[] {
+  const groups = new Map<string, Set<string>>();
+  for (const e of entries) {
+    if (!e.product_group || !e.supplier_id) continue;
+    (groups.get(e.product_group) ?? groups.set(e.product_group, new Set()).get(e.product_group)!).add(e.supplier_id);
+  }
+  return [...groups.entries()].filter(([, s]) => s.size >= 2).map(([g]) => g);
+}
+
+// Center Store category rollup ($ pulled by pull_category).
+export function centerCategoryRollup(entries: ShrinkEntry[]): RankedGroup[] {
+  const map = new Map<string, RankedGroup>();
+  for (const e of entries) {
+    if (e.department_id !== 'center' || !e.pull_category) continue;
+    const g = map.get(e.pull_category) ?? { key: e.pull_category, label: e.pull_category, dollars: 0, units: 0, count: 0 };
+    g.dollars += entryDollars(e);
+    g.units += e.calculated_shrink_qty;
+    g.count += 1;
+    map.set(e.pull_category, g);
+  }
+  return [...map.values()].sort((a, b) => b.dollars - a.dollars);
+}
+
 // Day-of-week breakdown (for "waste on Sundays" style questions).
 export function byWeekday(entries: ShrinkEntry[]): { dow: string; dollars: number }[] {
   const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

@@ -1,11 +1,11 @@
 import { Link } from 'react-router';
 import { Card, CardContent } from '@databricks/appkit-ui/react';
-import { Beef, Croissant, Sandwich, Carrot, Fish, Store, Building2, ChevronRight } from 'lucide-react';
+import { Beef, Croissant, Sandwich, Carrot, Fish, Store, Building2, ChevronRight, Package, Truck } from 'lucide-react';
 import { DEPARTMENTS } from '../lib/departments';
 import { useAppStore } from '../store/AppStore';
 import type { DepartmentId } from '../lib/types';
 
-const DEPT_ICON: Record<DepartmentId, typeof Beef> = {
+const DEPT_ICON: Partial<Record<DepartmentId, typeof Beef>> = {
   meat: Beef,
   bakery: Croissant,
   deli: Sandwich,
@@ -28,7 +28,7 @@ export function HomePage() {
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Department Lead</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {DEPARTMENTS.map((d) => {
-            const Icon = DEPT_ICON[d.id];
+            const Icon = DEPT_ICON[d.id] ?? Package;
             return (
               <Link key={d.id} to={`/dept/${d.id}`}>
                 <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
@@ -46,19 +46,46 @@ export function HomePage() {
               </Link>
             );
           })}
+          {/* Center Store — expiration-walk logging, no prep/forecast cycle */}
+          <Link to="/center">
+            <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
+              <CardContent className="flex items-center gap-3 p-4">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <Package className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="font-semibold text-foreground">Center Store</p>
+                  <p className="text-xs text-muted-foreground">Expiration-walk pull logging</p>
+                </div>
+                <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
+              </CardContent>
+            </Card>
+          </Link>
         </div>
       </section>
 
       <section className="space-y-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Leadership</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Link to="/manager">
             <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
               <CardContent className="flex items-center gap-3 p-4">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Store className="h-5 w-5" /></span>
                 <div>
                   <p className="font-semibold text-foreground">Store Manager</p>
-                  <p className="text-xs text-muted-foreground">Rollup, markdown follow-through, ShrinkChat</p>
+                  <p className="text-xs text-muted-foreground">Rollup, markdowns, ShrinkChat</p>
+                </div>
+                <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
+              </CardContent>
+            </Card>
+          </Link>
+          <Link to="/suppliers">
+            <Card className="transition-colors hover:border-primary/50 hover:bg-accent/30">
+              <CardContent className="flex items-center gap-3 p-4">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Truck className="h-5 w-5" /></span>
+                <div>
+                  <p className="font-semibold text-foreground">Supplier &amp; Brand</p>
+                  <p className="text-xs text-muted-foreground">Shrink by supplier, storewide</p>
                 </div>
                 <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
               </CardContent>

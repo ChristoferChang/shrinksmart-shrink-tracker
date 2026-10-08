@@ -1,11 +1,12 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { MARKDOWN_ITEMS, MARKDOWN_OUTCOMES, STORES, initialMarkdownConfig, seedShrinkEntries } from '../lib/catalog';
+import { CENTER_PRODUCT_BY_ID, MARKDOWN_ITEMS, MARKDOWN_OUTCOMES, STORES, initialMarkdownConfig, seedShrinkEntries } from '../lib/catalog';
 import type {
   DepartmentId,
   MarkdownAction,
   MarkdownConfigState,
   MarkdownItem,
   MarkdownOutcome,
+  PullLocation,
   ShrinkEntry,
   Store,
 } from '../lib/types';
@@ -17,6 +18,16 @@ interface ShrinkContext {
   photo?: string;
 }
 
+// A Center Store expiration-walk pull being logged by an associate.
+interface CenterPullInput {
+  store_id: string;
+  center_product_id: string;
+  qty: number;
+  pull_location: PullLocation;
+  logged_by?: string;
+  notes?: string | null;
+}
+
 interface AppStore {
   storeId: string;
   setStoreId: (id: string) => void;
@@ -26,6 +37,8 @@ interface AppStore {
   shrinkEntries: ShrinkEntry[];
   // Shrink is calculated from feeds — the lead only adds optional context.
   addContext: (entryId: string, ctx: ShrinkContext) => void;
+  // Center Store: the logged expiration-walk pull IS the shrink record.
+  logCenterPull: (input: CenterPullInput) => void;
 
   markdownItems: MarkdownItem[]; // live, all stores
   markdownActions: MarkdownAction[];
@@ -67,6 +80,38 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
             : e
         )
       );
+    };
+
+    const logCenterPull = (input: CenterPullInput) => {
+      const p = CENTER_PRODUCT_BY_ID[input.center_product_id];
+      if (!p) return;
+      const value = Math.round(input.qty * p.unit_cost * 100) / 100;
+      const entry: ShrinkEntry = {
+        id: `cs-${Date.now().toString(36)}`,
+        store_id: input.store_id,
+        department_id: 'center',
+        item_name: p.name,
+        supplier_id: p.supplier_id,
+        supplier_name: p.supplier_name,
+        brand_name: p.brand_name,
+        product_group: p.product_group,
+        detection: 'logged',
+        pull_location: input.pull_location,
+        pull_category: p.pull_category,
+        logged_by: input.logged_by,
+        received_qty: 0,
+        sold_qty: 0,
+        on_hand_qty: 0,
+        calculated_shrink_qty: input.qty,
+        unit_cost: p.unit_cost,
+        calculated_shrink_value: value,
+        shrink_qty: input.qty,
+        shrink_category: 'expiration',
+        reason_code: 'expiration',
+        notes: input.notes ?? null,
+        timestamp: new Date().toISOString(),
+      };
+      setShrinkEntries((prev) => [entry, ...prev]);
     };
 
     const markDown = (itemId: string, pct: number) => {
@@ -143,6 +188,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       currentStore,
       shrinkEntries,
       addContext,
+      logCenterPull,
       markdownItems,
       markdownActions,
       markDown,

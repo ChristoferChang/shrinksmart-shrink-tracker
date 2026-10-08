@@ -43,6 +43,10 @@ const DEPT_CATEGORIES: Record<DepartmentId, ShrinkCategory[]> = {
     { code: 'markdown_to_clear', label: 'Markdown-to-clear', type: 'forecast' },
     { code: 'receiving_rejection', label: 'Receiving / quality rejection', type: 'external' },
   ],
+  center: [
+    { code: 'expiration', label: 'Expired / near-expired pull', type: 'execution' },
+    { code: 'damaged_packaging', label: 'Damaged packaging', type: 'execution' },
+  ],
 };
 
 export const DEPARTMENTS: Department[] = [
@@ -78,8 +82,20 @@ export const DEPARTMENTS: Department[] = [
   },
 ];
 
+// Center Store is a department for rollups/analytics, but it has NO prep or
+// pace workflow — it's kept out of the fresh DEPARTMENTS list on purpose.
+export const CENTER_STORE: Department = {
+  id: 'center',
+  name: 'Center Store',
+  short: 'Center',
+  categories: [...DEPT_CATEGORIES.center, ...CROSS_DEPT_CATEGORIES],
+};
+
+// All departments, including Center Store — used for storewide rollups.
+export const ALL_DEPARTMENTS: Department[] = [...DEPARTMENTS, CENTER_STORE];
+
 export const DEPT_BY_ID: Record<DepartmentId, Department> = Object.fromEntries(
-  DEPARTMENTS.map((d) => [d.id, d])
+  ALL_DEPARTMENTS.map((d) => [d.id, d])
 ) as Record<DepartmentId, Department>;
 
 // Lookup label for any reason code (dept-specific or cross-dept).
@@ -103,4 +119,5 @@ export const WINDOW_LABEL: Record<DepartmentId, string> = {
   deli: 'Daypart',
   produce: 'Daily plan',
   seafood: 'Case-ready cut',
+  center: 'n/a',
 };

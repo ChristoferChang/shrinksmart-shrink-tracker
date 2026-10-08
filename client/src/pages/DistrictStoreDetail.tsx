@@ -17,7 +17,7 @@ import {
 } from '@databricks/appkit-ui/react';
 import { ArrowLeft, ExternalLink } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
-import { DEPARTMENTS, DEPT_BY_ID } from '../lib/departments';
+import { ALL_DEPARTMENTS, DEPT_BY_ID } from '../lib/departments';
 import {
   categorizedSplit,
   dollarsInRange,
@@ -66,7 +66,7 @@ export function DistrictStoreDetail() {
   const split = categorizedSplit(scoped);
   const topCat = byCat[0];
   const deptChart = byDept.map((g) => ({ department: DEPT_BY_ID[g.key as DepartmentId].short, dollars: Math.round(g.dollars) }));
-  const deptSplits = DEPARTMENTS.map((d) => ({ dept: d, split: categorizedSplit(scoped.filter((e) => e.department_id === d.id)) }));
+  const deptSplits = ALL_DEPARTMENTS.map((d) => ({ dept: d, split: categorizedSplit(scoped.filter((e) => e.department_id === d.id)) }));
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-24">

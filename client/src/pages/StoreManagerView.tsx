@@ -14,9 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@databricks/appkit-ui/react';
-import { Check, Download, TicketPercent, TrendingDown, TrendingUp } from 'lucide-react';
+import { Check, Download, TicketPercent, TrendingDown, TrendingUp, Truck } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
-import { DEPARTMENTS, DEPT_BY_ID, categoryLabel } from '../lib/departments';
+import { ALL_DEPARTMENTS, DEPT_BY_ID, categoryLabel } from '../lib/departments';
 import { Link } from 'react-router';
 import { fmtClockShort } from '../lib/clock';
 import { recommendAll } from '../lib/markdown';
@@ -71,7 +71,7 @@ export function StoreManagerView() {
 
   // Categorization engagement — never changes the (calculated) shrink total.
   const split = categorizedSplit(scoped);
-  const deptSplits = DEPARTMENTS.map((d) => ({ dept: d, split: categorizedSplit(scoped.filter((e) => e.department_id === d.id)) }));
+  const deptSplits = ALL_DEPARTMENTS.map((d) => ({ dept: d, split: categorizedSplit(scoped.filter((e) => e.department_id === d.id)) }));
   const leadSplits = splitByLead(scoped);
 
   const topCat = byCat[0];
@@ -80,7 +80,7 @@ export function StoreManagerView() {
   const trendData = daily.map((p) => ({ day: p.label, shrink: p.dollars }));
 
   // Department comparison vs trailing 4-week average
-  const deptStats = DEPARTMENTS.map((d) => {
+  const deptStats = ALL_DEPARTMENTS.map((d) => {
     const cur = byDept.find((g) => g.key === d.id)?.dollars ?? 0;
     const trailing = totalDollars(filterEntries(shrinkEntries, { store_id: storeId, department_id: d.id, range: makeRange('trailing-4w') }));
     const periods = rangeKey === 'today' ? 28 : rangeKey === 'this-week' ? 4 : 1;
@@ -132,6 +132,9 @@ export function StoreManagerView() {
               ))}
             </SelectContent>
           </Select>
+          <Link to="/suppliers">
+            <Button variant="outline" className="gap-2"><Truck className="h-4 w-4" /> Suppliers</Button>
+          </Link>
           <Button variant="outline" onClick={exportCsv} className="gap-2">
             <Download className="h-4 w-4" /> Export
           </Button>
@@ -165,7 +168,7 @@ export function StoreManagerView() {
                 showLegend={false}
                 valueFormatter={(v) => money(Number(v))}
                 onDataClick={(d) => {
-                  const dept = DEPARTMENTS.find((x) => x.short === d.name);
+                  const dept = ALL_DEPARTMENTS.find((x) => x.short === d.name);
                   if (dept) setDrill({ type: 'dept', key: dept.id });
                 }}
               />

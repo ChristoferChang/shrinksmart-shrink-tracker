@@ -13,7 +13,7 @@ import {
 } from '@databricks/appkit-ui/react';
 import { MessageSquareText, Send, Sparkles } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
-import { DEPARTMENTS } from '../lib/departments';
+import { DEPARTMENTS, DEPT_BY_ID } from '../lib/departments';
 import { buildContext, buildMessages, starterQuestions, type ChatMessage } from '../lib/shrinkChat';
 import type { DepartmentId } from '../lib/types';
 
@@ -23,6 +23,7 @@ interface UiMsg {
 }
 
 function deptFromPath(pathname: string): DepartmentId | undefined {
+  if (pathname.startsWith('/center')) return 'center';
   const m = pathname.match(/^\/dept\/([^/]+)/);
   return m ? DEPARTMENTS.find((d) => d.id === m[1])?.id : undefined;
 }
@@ -73,7 +74,7 @@ export function ShrinkChatPanel() {
   }
 
   const scopeNote = lockDept
-    ? `Scoped to ${DEPARTMENTS.find((d) => d.id === lockDept)?.name} · ${currentStore.name}`
+    ? `Scoped to ${DEPT_BY_ID[lockDept].name} · ${currentStore.name}`
     : `All departments · ${currentStore.name}`;
 
   return (

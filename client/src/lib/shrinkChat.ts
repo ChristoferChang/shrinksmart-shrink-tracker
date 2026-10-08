@@ -1,4 +1,4 @@
-import { DEPARTMENTS, DEPT_BY_ID } from './departments';
+import { ALL_DEPARTMENTS, DEPT_BY_ID } from './departments';
 import { fmtClock, fmtClockShort, nowHourDecimal, STORE_CLOSE_HOUR } from './clock';
 import { buildPaceAlerts, productPaceSummary } from './pace';
 import { recommendAll } from './markdown';
@@ -6,10 +6,16 @@ import { resolveTiers } from './markdownConfig';
 import {
   byWeekday,
   categorizedSplit,
+  centerCategoryRollup,
+  departmentRate,
   filterEntries,
   makeRange,
+  productGroupCompare,
+  productGroupsWithMultipleSuppliers,
   rankByCategory,
   rankByItem,
+  rankSuppliersByRate,
+  supplierRollup,
   totalDollars,
   entryDollars,
 } from './rollup';
@@ -34,6 +40,8 @@ Rules:
 - When asked "why", diagnose: rank contributing categories/items by $, and cross-reference against forecast/pace. If a large share of the shrink is uncategorized, SAY SO PLAINLY ("$X is uncategorized, so the cause isn't recorded") rather than guessing.
 - When asked what to do, be prescriptive: recommend a specific adjustment (prep volume %, markdown tier/timing) grounded in the patterns shown.
 - When asked what's at risk of not selling through, use the ACTIVE MARKDOWN RECOMMENDATIONS section.
+- For supplier/brand questions ("which supplier expires fastest", "is Supplier X's lettuce still a problem"), use the SUPPLIER / BRAND SHRINK and SUPPLIER COMPARISONS sections. Compare shrink RATE (not raw $) and name the brand/supplier, its rate, and how it compares to the department average or a competing supplier.
+- Center Store shrink is logged expiration-walk pulls (not calculated); for "what center store categories pull the most expired product", use CENTER STORE expired pulls by category.
 - If the data does not support a clear answer, say so plainly — do not speculate beyond the data.
 - Keep answers tight: 2–5 sentences, floor-friendly, no markdown headers. Use $ figures. You may use a short dash list for multiple drivers.`;
 
@@ -48,9 +56,9 @@ export function starterQuestions(lockDept?: DepartmentId): string[] {
   }
   return [
     'Why did shrink rise this week?',
-    'What should I do about bakery waste on Sundays?',
-    'Which items are at risk of not selling through today?',
-    'Which category is driving the most loss storewide?',
+    "Which supplier's products expire fastest?",
+    'What center store categories pull the most expired product?',
+    "Is Supplier GreenLine's lettuce still a problem this month?",
   ];
 }
 
@@ -61,7 +69,7 @@ function fmtPct(n: number): string {
 
 export function buildContext(a: ChatContextArgs): string {
   const now = nowHourDecimal();
-  const depts: DepartmentId[] = a.lockDept ? [a.lockDept] : DEPARTMENTS.map((d) => d.id);
+  const depts: DepartmentId[] = a.lockDept ? [a.lockDept] : ALL_DEPARTMENTS.map((d) => d.id);
   const scope = a.lockDept ? `${DEPT_BY_ID[a.lockDept].name} ONLY` : 'All departments (store manager view)';
 
   const lines: string[] = [];
@@ -137,6 +145,33 @@ export function buildContext(a: ChatContextArgs): string {
     lines.push(
       `    - ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} (${dow}) ${DEPT_BY_ID[e.department_id].short}/${e.shrink_category ?? 'uncategorized'} ${e.item_name} ×${e.calculated_shrink_qty} ${money(entryDollars(e))}${e.notes ? ` — "${e.notes}"` : ''}`
     );
+  }
+
+  // ---- Supplier / brand (same scope) ----
+  const r1 = (x: number) => `${(x * 100).toFixed(1)}%`;
+  const supRolls = rankSuppliersByRate(supplierRollup(scopedAll));
+  lines.push('');
+  lines.push('SUPPLIER / BRAND SHRINK (same scope, ranked by shrink rate = shrink$ ÷ handled$):');
+  if (supRolls.length === 0) lines.push('  (no supplier-attributed shrink in scope)');
+  for (const s of supRolls.slice(0, 8)) {
+    const dept = s.departments[0];
+    const base = departmentRate(scopedAll, dept, s.supplier_id);
+    const mult = s.rate != null && base ? ` — ${(s.rate / base).toFixed(1)}x the rest of ${DEPT_BY_ID[dept].short}` : '';
+    lines.push(
+      `  - ${s.supplier_name} (${s.brand_name}) [${s.departments.map((d) => DEPT_BY_ID[d].short).join('/')}]: ${s.rate != null ? r1(s.rate) + ' rate' : 'logged pulls only'}, ${money(s.shrink)} shrink, ${s.events} events${mult}`
+    );
+  }
+  const centerCats = centerCategoryRollup(scopedAll);
+  if (centerCats.length) {
+    lines.push('CENTER STORE expired pulls by category: ' + centerCats.map((c) => `${c.label} ${money(c.dollars)}`).join(', '));
+  }
+  const groups = productGroupsWithMultipleSuppliers(scopedAll);
+  if (groups.length) {
+    lines.push('SUPPLIER COMPARISONS (same product, competing suppliers):');
+    for (const g of groups.slice(0, 4)) {
+      const rows = productGroupCompare(scopedAll, g).filter((rr) => rr.rate != null);
+      if (rows.length >= 2) lines.push(`  - ${g}: ` + rows.map((rr) => `${rr.brand_name} ${r1(rr.rate!)}`).join(' vs. '));
+    }
   }
 
   return lines.join('\n');

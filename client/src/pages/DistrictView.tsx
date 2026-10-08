@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import {
   BarChart,
   Badge,
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -14,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@databricks/appkit-ui/react';
-import { ChevronRight, TrendingDown, TrendingUp } from 'lucide-react';
+import { ChevronRight, TrendingDown, TrendingUp, Truck } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
 import { DEPT_BY_ID } from '../lib/departments';
 import {
@@ -88,14 +89,19 @@ export function DistrictView() {
             {stores.length} stores · {money(districtTotal)} total shrink · {range.label} <CalculatedTag />
           </p>
         </div>
-        <Select value={rangeKey} onValueChange={(v) => setRangeKey(v as RangeKey)}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {RANGE_OPTIONS.map((o) => (
-              <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <div className="flex items-center gap-2">
+          <Link to="/suppliers">
+            <Button variant="outline" className="gap-2"><Truck className="h-4 w-4" /> Suppliers</Button>
+          </Link>
+          <Select value={rangeKey} onValueChange={(v) => setRangeKey(v as RangeKey)}>
+            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {RANGE_OPTIONS.map((o) => (
+                <SelectItem key={o.key} value={o.key}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* 6-week district trend */}

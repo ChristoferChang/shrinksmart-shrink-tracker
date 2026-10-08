@@ -1,5 +1,6 @@
 import { DEPARTMENTS, DEPT_BY_ID } from './departments';
 import type {
+  CenterProduct,
   DepartmentId,
   Ingredient,
   MarkdownConfigState,
@@ -7,10 +8,42 @@ import type {
   MarkdownOutcome,
   PrepWindow,
   Product,
+  PullLocation,
   ShrinkEntry,
   Store,
+  Supplier,
+  SupplierAttribution,
   YieldTrack,
 } from './types';
+
+// ---- Suppliers / brands -----------------------------------------------
+export const SUPPLIERS: Supplier[] = [
+  { id: 'greenline', name: 'GreenLine Farms', brand: 'GreenLine' },
+  { id: 'freshco', name: 'FreshCo Produce', brand: 'FreshCo' },
+  { id: 'primecut', name: 'PrimeCut Meats', brand: 'PrimeCut' },
+  { id: 'ranchers', name: 'Ranchers Reserve', brand: 'Ranchers' },
+  { id: 'oceanbest', name: 'OceanBest Seafood', brand: 'OceanBest' },
+  { id: 'gulfcatch', name: 'Gulf Catch Co', brand: 'Gulf Catch' },
+  { id: 'hearthstone', name: 'Bakery Source Co', brand: 'HearthStone' },
+  { id: 'delisupply', name: 'Deli Supply Partners', brand: "Boar's Choice" },
+  { id: 'pantrypro', name: 'PantryPro Distribution', brand: 'PantryGold' },
+  { id: 'snacknation', name: 'SnackNation', brand: 'CrispClub' },
+  { id: 'wellbeing', name: 'WellBeing Brands', brand: 'PureCare' },
+  { id: 'beverageco', name: 'BeverageCo', brand: 'FizzUp' },
+];
+export const SUPPLIER_BY_ID: Record<string, Supplier> = Object.fromEntries(SUPPLIERS.map((s) => [s.id, s]));
+
+// Fill supplier_name + brand_name from supplier_id on any attributed record.
+function attachSupplier<T extends SupplierAttribution>(x: T): T {
+  if (x.supplier_id) {
+    const s = SUPPLIER_BY_ID[x.supplier_id];
+    if (s) {
+      x.supplier_name = s.name;
+      x.brand_name = s.brand;
+    }
+  }
+  return x;
+}
 
 export const STORES: Store[] = [
   { id: 'store-1288', name: 'Publix #1288', city: 'Lakeland, FL' },
@@ -41,6 +74,17 @@ export const INGREDIENTS: Ingredient[] = [
 export const INGREDIENT_BY_ID: Record<string, Ingredient> = Object.fromEntries(
   INGREDIENTS.map((i) => [i.id, i])
 );
+
+// Attach supplier/brand to each ingredient record.
+{
+  const BAKERY_ING = new Set(['flour', 'butter', 'sugar', 'eggs', 'choc_chips']);
+  const PRODUCE_ING = new Set(['lettuce', 'tomato', 'onion']);
+  for (const ing of INGREDIENTS) {
+    ing.supplier_id = BAKERY_ING.has(ing.id) ? 'hearthstone' : PRODUCE_ING.has(ing.id) ? 'freshco' : 'delisupply';
+    ing.product_group = ing.name;
+    attachSupplier(ing);
+  }
+}
 
 // ---- Prep windows ------------------------------------------------------
 export const PREP_WINDOWS: PrepWindow[] = [
@@ -212,6 +256,62 @@ export const PRODUCTS: Product[] = [
 ];
 export const PRODUCT_BY_ID: Record<string, Product> = Object.fromEntries(PRODUCTS.map((p) => [p.id, p]));
 
+// Attach supplier/brand to each product record (prep + markdown + shrink).
+{
+  const DEPT_SUPPLIER: Partial<Record<DepartmentId, string>> = { deli: 'delisupply', bakery: 'hearthstone' };
+  for (const p of PRODUCTS) {
+    p.supplier_id = DEPT_SUPPLIER[p.department_id];
+    p.product_group = p.name;
+    attachSupplier(p);
+  }
+}
+
+// ---- Fresh department supplier catalog (meat / seafood / produce) ------
+// Items carry supplier + a comparable product_group. Note the two competing
+// "Shredded Lettuce" suppliers in produce and two salmon suppliers in seafood.
+interface FreshItem {
+  name: string;
+  unit_cost: number;
+  supplier_id: string;
+  product_group: string;
+}
+export const FRESH_ITEMS: Record<'meat' | 'seafood' | 'produce', FreshItem[]> = {
+  meat: [
+    { name: 'Ribeye Steak', unit_cost: 14.99, supplier_id: 'primecut', product_group: 'Ribeye' },
+    { name: 'Ground Chuck', unit_cost: 5.49, supplier_id: 'ranchers', product_group: 'Ground beef' },
+    { name: 'Pork Chops', unit_cost: 4.99, supplier_id: 'primecut', product_group: 'Pork chops' },
+    { name: 'Chicken Breast', unit_cost: 3.99, supplier_id: 'ranchers', product_group: 'Chicken breast' },
+  ],
+  seafood: [
+    { name: 'Atlantic Salmon', unit_cost: 11.99, supplier_id: 'oceanbest', product_group: 'Salmon' },
+    { name: 'Atlantic Salmon', unit_cost: 11.49, supplier_id: 'gulfcatch', product_group: 'Salmon' },
+    { name: 'Jumbo Shrimp', unit_cost: 12.99, supplier_id: 'oceanbest', product_group: 'Shrimp' },
+    { name: 'Cod Fillet', unit_cost: 9.99, supplier_id: 'gulfcatch', product_group: 'Cod' },
+  ],
+  produce: [
+    { name: 'Shredded Lettuce', unit_cost: 1.49, supplier_id: 'greenline', product_group: 'Shredded Lettuce' },
+    { name: 'Shredded Lettuce', unit_cost: 1.39, supplier_id: 'freshco', product_group: 'Shredded Lettuce' },
+    { name: 'Strawberries', unit_cost: 1.6, supplier_id: 'freshco', product_group: 'Strawberries' },
+    { name: 'Bananas', unit_cost: 0.59, supplier_id: 'greenline', product_group: 'Bananas' },
+    { name: 'Avocado', unit_cost: 0.9, supplier_id: 'freshco', product_group: 'Avocado' },
+  ],
+};
+
+// ---- Center Store packaged goods (no prep/forecast cycle) --------------
+export const CENTER_CATEGORIES = ['Canned goods', 'Snacks', 'Health & Beauty', 'Beverages'] as const;
+export const CENTER_PRODUCTS: CenterProduct[] = [
+  { id: 'cs-soup', name: 'Canned Soup', unit_cost: 1.29, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Canned Soup' },
+  { id: 'cs-sauce', name: 'Pasta Sauce', unit_cost: 1.89, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Pasta Sauce' },
+  { id: 'cs-beans', name: 'Canned Beans', unit_cost: 0.99, pull_category: 'Canned goods', supplier_id: 'pantrypro', product_group: 'Canned Beans' },
+  { id: 'cs-chips', name: 'Potato Chips', unit_cost: 2.49, pull_category: 'Snacks', supplier_id: 'snacknation', product_group: 'Potato Chips' },
+  { id: 'cs-granola', name: 'Granola Bars', unit_cost: 3.29, pull_category: 'Snacks', supplier_id: 'snacknation', product_group: 'Granola Bars' },
+  { id: 'cs-shampoo', name: 'Shampoo', unit_cost: 4.99, pull_category: 'Health & Beauty', supplier_id: 'wellbeing', product_group: 'Shampoo' },
+  { id: 'cs-vitamins', name: 'Multivitamins', unit_cost: 8.99, pull_category: 'Health & Beauty', supplier_id: 'wellbeing', product_group: 'Vitamins' },
+  { id: 'cs-juice', name: 'Bottled Juice', unit_cost: 2.79, pull_category: 'Beverages', supplier_id: 'beverageco', product_group: 'Bottled Juice' },
+  { id: 'cs-sports', name: 'Sports Drink', unit_cost: 1.99, pull_category: 'Beverages', supplier_id: 'beverageco', product_group: 'Sports Drink' },
+].map(attachSupplier);
+export const CENTER_PRODUCT_BY_ID: Record<string, CenterProduct> = Object.fromEntries(CENTER_PRODUCTS.map((p) => [p.id, p]));
+
 // ---- Cut / replenishment schedules (meat / seafood / produce) ----------
 export interface ScheduleTask {
   id: string;
@@ -348,6 +448,7 @@ export const DEPT_LEADS: Record<DepartmentId, string> = {
   meat: 'Carlos M.',
   produce: 'Aisha K.',
   seafood: 'Devin P.',
+  center: 'Nadia S.',
 };
 
 // Build a calculated shrink ledger event. Shrink is derived from the feeds:
@@ -363,17 +464,34 @@ interface EventSeed {
   notes?: string | null;
   ts: string;
   production?: boolean;
+  supplier_id?: string;
+  product_group?: string;
+  // Center-store expiration pull (logged, not calculated)
+  logged?: boolean;
+  pull_location?: PullLocation;
+  pull_category?: string;
+  logged_by?: string;
 }
 function makeEvent(id: string, s: EventSeed, rng: () => number): ShrinkEntry {
-  const sold = Math.round(between(rng, 6, 40));
-  const on_hand = Math.round(between(rng, 0, 5));
-  const input = sold + on_hand + s.shrink; // received or produced
+  const logged = !!s.logged;
+  const sold = logged ? 0 : Math.round(between(rng, 6, 40));
+  const on_hand = logged ? 0 : Math.round(between(rng, 0, 5));
+  const input = logged ? 0 : sold + on_hand + s.shrink; // received or produced
+  const sup = s.supplier_id ? SUPPLIER_BY_ID[s.supplier_id] : undefined;
   return {
     id,
     store_id: s.store_id,
     department_id: s.department_id,
     item_name: s.item_name,
     product_id: s.product_id,
+    supplier_id: s.supplier_id,
+    supplier_name: sup?.name,
+    brand_name: sup?.brand,
+    product_group: s.product_group,
+    detection: logged ? 'logged' : 'calculated',
+    pull_location: s.pull_location,
+    pull_category: s.pull_category,
+    logged_by: s.logged_by,
     received_qty: input,
     produced_qty: s.production ? input : undefined,
     sold_qty: sold,
@@ -408,7 +526,7 @@ export function seedShrinkEntries(): ShrinkEntry[] {
       for (const dept of DEPARTMENTS) {
         const n = 1 + Math.floor(rng() * 3);
         for (let e = 0; e < n; e++) {
-          const prod = pickItemName(rng, dept.id);
+          const prod = pickFreshItem(rng, dept.id);
           const ts = new Date(day);
           ts.setHours(8 + Math.floor(rng() * 11), Math.floor(rng() * 60), 0, 0);
           // Today's detected shrink lands uncategorized in the Needs Review
@@ -424,6 +542,8 @@ export function seedShrinkEntries(): ShrinkEntry[] {
                 department_id: dept.id,
                 item_name: prod.name,
                 product_id: prod.productId,
+                supplier_id: prod.supplier_id,
+                product_group: prod.product_group,
                 shrink: Math.max(1, Math.round(between(rng, 1, 6) * scale)),
                 unit_cost: prod.cost,
                 category,
@@ -434,6 +554,53 @@ export function seedShrinkEntries(): ShrinkEntry[] {
               rng
             )
           );
+        }
+
+        // Pattern: GreenLine shredded lettuce has shrunk well above the produce
+        // average for the last ~3 weeks (supplier-quality story for Feature 6).
+        if (dept.id === 'produce' && offset <= 20) {
+          const ts = new Date(day);
+          ts.setHours(9 + Math.floor(rng() * 8), Math.floor(rng() * 60), 0, 0);
+          entries.push(
+            makeEvent(
+              id(),
+              {
+                store_id: store.id,
+                department_id: 'produce',
+                item_name: 'Shredded Lettuce',
+                supplier_id: 'greenline',
+                product_group: 'Shredded Lettuce',
+                shrink: Math.round(between(rng, 6, 11) * scale),
+                unit_cost: 1.49,
+                category: offset === 0 ? null : 'spoilage_wilt',
+                notes: 'Wilt/brown edges on arrival — short shelf life',
+                ts: ts.toISOString(),
+              },
+              rng
+            )
+          );
+          // FreshCo's competing lettuce stays low — the sourcing contrast.
+          if (rng() > 0.5) {
+            const ts2 = new Date(day);
+            ts2.setHours(9 + Math.floor(rng() * 8), Math.floor(rng() * 60), 0, 0);
+            entries.push(
+              makeEvent(
+                id(),
+                {
+                  store_id: store.id,
+                  department_id: 'produce',
+                  item_name: 'Shredded Lettuce',
+                  supplier_id: 'freshco',
+                  product_group: 'Shredded Lettuce',
+                  shrink: Math.round(between(rng, 1, 3)),
+                  unit_cost: 1.39,
+                  category: 'spoilage_wilt',
+                  ts: ts2.toISOString(),
+                },
+                rng
+              )
+            );
+          }
         }
 
         // Pattern: Bakery over-produces on Sundays → recurring waste (categorized).
@@ -448,6 +615,8 @@ export function seedShrinkEntries(): ShrinkEntry[] {
                 department_id: 'bakery',
                 item_name: 'Dinner Rolls (dozen)',
                 product_id: 'bak-rolls',
+                supplier_id: 'hearthstone',
+                product_group: 'Dinner Rolls (dozen)',
                 shrink: Math.round(between(rng, 8, 14) * scale),
                 unit_cost: 0.9,
                 category: 'overproduction',
@@ -472,6 +641,8 @@ export function seedShrinkEntries(): ShrinkEntry[] {
                 department_id: 'deli',
                 item_name: 'Turkey Sub (grab & go)',
                 product_id: 'deli-turkey',
+                supplier_id: 'delisupply',
+                product_group: 'Turkey Sub',
                 shrink: Math.round(between(rng, 10, 16)),
                 unit_cost: 2.7,
                 category: 'prepped_unsold',
@@ -484,38 +655,62 @@ export function seedShrinkEntries(): ShrinkEntry[] {
           );
         }
       }
+
+      // ---- Center Store expiration-walk pulls (logged, not calculated) ----
+      const ASSOCIATES = ['A. Reyes', 'T. Nguyen', 'M. Patel', 'S. Cole'];
+      const nPulls = 1 + Math.floor(rng() * 3);
+      for (let p = 0; p < nPulls; p++) {
+        const item = pick(rng, CENTER_PRODUCTS);
+        const ts = new Date(day);
+        ts.setHours(8 + Math.floor(rng() * 11), Math.floor(rng() * 60), 0, 0);
+        const bevBoost = item.pull_category === 'Beverages' ? 1.6 : 1; // date-sensitive
+        const loc: PullLocation = item.pull_category === 'Beverages' ? 'cooler' : rng() > 0.7 ? 'backroom' : 'shelf';
+        entries.push(
+          makeEvent(
+            id(),
+            {
+              store_id: store.id,
+              department_id: 'center',
+              item_name: item.name,
+              supplier_id: item.supplier_id,
+              product_group: item.product_group,
+              shrink: Math.max(1, Math.round(between(rng, 1, 4) * scale * bevBoost)),
+              unit_cost: item.unit_cost,
+              category: 'expiration',
+              logged: true,
+              pull_location: loc,
+              pull_category: item.pull_category,
+              logged_by: pick(rng, ASSOCIATES),
+              notes: isToday && rng() > 0.7 ? 'End-cap display, past date' : null,
+              ts: ts.toISOString(),
+            },
+            rng
+          )
+        );
+      }
     }
   }
   return entries;
 }
 
-function pickItemName(rng: () => number, deptId: string): { name: string; cost: number; productId?: string } {
+function pickFreshItem(
+  rng: () => number,
+  deptId: string
+): { name: string; cost: number; productId?: string; supplier_id?: string; product_group?: string } {
   const prods = PRODUCTS.filter((p) => p.department_id === deptId);
   if (prods.length) {
     const p = pick(rng, prods);
-    return { name: p.name, cost: p.unit_cost, productId: p.id };
+    return { name: p.name, cost: p.unit_cost, productId: p.id, supplier_id: p.supplier_id, product_group: p.product_group };
   }
-  const fallback: Record<string, { name: string; cost: number }[]> = {
-    meat: [
-      { name: 'Ribeye Steak', cost: 14.99 },
-      { name: 'Ground Chuck', cost: 5.49 },
-      { name: 'Chicken Breast', cost: 3.99 },
-    ],
-    seafood: [
-      { name: 'Atlantic Salmon', cost: 11.99 },
-      { name: 'Jumbo Shrimp', cost: 12.99 },
-      { name: 'Cod Fillet', cost: 9.99 },
-    ],
-    produce: [
-      { name: 'Strawberries', cost: 1.6 },
-      { name: 'Romaine Hearts', cost: 1.2 },
-      { name: 'Avocado', cost: 0.9 },
-    ],
-  };
-  return pick(rng, fallback[deptId] ?? [{ name: 'Item', cost: 2 }]);
+  const list = FRESH_ITEMS[deptId as 'meat' | 'seafood' | 'produce'];
+  if (list?.length) {
+    const it = pick(rng, list);
+    return { name: it.name, cost: it.unit_cost, supplier_id: it.supplier_id, product_group: it.product_group };
+  }
+  return { name: 'Item', cost: 2 };
 }
 
-// Item choices for the shrink-logging form, per department.
+// Item choices for the fresh shrink-logging form, per department.
 export interface LogItem {
   name: string;
   unit_cost: number;
@@ -527,28 +722,16 @@ export function itemOptions(deptId: string): LogItem[] {
     unit_cost: p.unit_cost,
     product_id: p.id,
   }));
-  const fallback: Record<string, LogItem[]> = {
-    meat: [
-      { name: 'Ribeye Steak', unit_cost: 14.99 },
-      { name: 'Ground Chuck', unit_cost: 5.49 },
-      { name: 'Pork Chops', unit_cost: 4.99 },
-      { name: 'Chicken Breast', unit_cost: 3.99 },
-    ],
-    seafood: [
-      { name: 'Atlantic Salmon', unit_cost: 11.99 },
-      { name: 'Jumbo Shrimp', unit_cost: 12.99 },
-      { name: 'Tilapia Fillet', unit_cost: 7.99 },
-      { name: 'Cod Fillet', unit_cost: 9.99 },
-    ],
-    produce: [
-      { name: 'Strawberries', unit_cost: 1.6 },
-      { name: 'Bananas', unit_cost: 0.59 },
-      { name: 'Romaine Hearts', unit_cost: 1.2 },
-      { name: 'Avocado', unit_cost: 0.9 },
-      { name: 'Blueberries', unit_cost: 2.4 },
-    ],
-  };
-  return [...prods, ...(fallback[deptId] ?? [])];
+  const fresh = (FRESH_ITEMS[deptId as 'meat' | 'seafood' | 'produce'] ?? []).map((i) => ({
+    name: `${i.name} · ${SUPPLIER_BY_ID[i.supplier_id]?.brand ?? ''}`.trim(),
+    unit_cost: i.unit_cost,
+  }));
+  return [...prods, ...fresh];
+}
+
+// Center Store item search list for the expiration-walk logging flow.
+export function centerItemOptions(): CenterProduct[] {
+  return CENTER_PRODUCTS;
 }
 
 function hash(s: string): number {
