@@ -66,7 +66,7 @@ export function HomePage() {
 
       <section className="space-y-3">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Leadership</h3>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           <Link to="/manager" className="block h-full">
             <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
               <CardContent className="flex items-center gap-3 p-4">
@@ -74,6 +74,18 @@ export function HomePage() {
                 <div>
                   <p className="font-semibold text-foreground">Store Manager</p>
                   <p className="text-xs text-muted-foreground">Rollup, markdowns, ShrinkChat</p>
+                </div>
+                <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
+              </CardContent>
+            </Card>
+          </Link>
+          <Link to="/district" className="block h-full">
+            <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
+              <CardContent className="flex items-center gap-3 p-4">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Building2 className="h-5 w-5" /></span>
+                <div>
+                  <p className="font-semibold text-foreground">District Leader</p>
+                  <p className="text-xs text-muted-foreground">Compare across stores</p>
                 </div>
                 <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
               </CardContent>
@@ -98,18 +110,6 @@ export function HomePage() {
                 <div>
                   <p className="font-semibold text-foreground">Markdown Trends</p>
                   <p className="text-xs text-muted-foreground">What's chronically marked down</p>
-                </div>
-                <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
-              </CardContent>
-            </Card>
-          </Link>
-          <Link to="/district" className="block h-full">
-            <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
-              <CardContent className="flex items-center gap-3 p-4">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Building2 className="h-5 w-5" /></span>
-                <div>
-                  <p className="font-semibold text-foreground">District</p>
-                  <p className="text-xs text-muted-foreground">Compare across stores</p>
                 </div>
                 <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
               </CardContent>
