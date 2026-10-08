@@ -2,41 +2,56 @@ import { createBrowserRouter, RouterProvider, NavLink, Outlet } from 'react-rout
 import { useState } from 'react';
 import {
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
   useIsMobile,
 } from '@databricks/appkit-ui/react';
-import { Menu } from 'lucide-react';
+import { Leaf, Menu } from 'lucide-react';
+import { AppStoreProvider, useAppStore } from './store/AppStore';
+import { ShrinkChatPanel } from './components/ShrinkChatPanel';
+import { HomePage } from './pages/HomePage';
+import { DeptLeadView } from './pages/DeptLeadView';
+import { StoreManagerView } from './pages/StoreManagerView';
+import { DistrictView } from './pages/DistrictView';
+
+const NAV = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/manager', label: 'Store Manager', end: false },
+  { to: '/district', label: 'District', end: false },
+];
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-    isActive
-      ? 'bg-primary text-primary-foreground'
-      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+    isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
   }`;
 
 const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `block px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-    isActive
-      ? 'bg-primary text-primary-foreground'
-      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+  `block px-3 py-2.5 rounded-md text-base font-medium transition-colors ${
+    isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
   }`;
 
-type NavLinkClassFn = (props: { isActive: boolean }) => string;
-
-function NavLinks({ className, linkClass, onClick }: { className?: string; linkClass: NavLinkClassFn; onClick?: () => void }) {
+function StorePicker({ className }: { className?: string }) {
+  const { stores, storeId, setStoreId } = useAppStore();
   return (
-    <nav className={className}>
-      <NavLink to="/" end className={linkClass} onClick={onClick}>
-        Home
-      </NavLink>
-    </nav>
+    <Select value={storeId} onValueChange={setStoreId}>
+      <SelectTrigger className={className}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {stores.map((s) => (
+          <SelectItem key={s.id} value={s.id}>
+            {s.name} · {s.city}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -45,15 +60,30 @@ function Layout() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <header className="border-b px-4 md:px-6 py-3 flex items-center gap-4">
-        <h1 className="text-lg font-semibold text-foreground">app</h1>
-        {/* Desktop nav — hidden below md breakpoint */}
-        <NavLinks className="hidden md:flex gap-1" linkClass={navLinkClass} />
-        {/* Mobile nav — visible below md breakpoint */}
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur md:px-6">
+        <NavLink to="/" className="flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Leaf className="h-4 w-4" />
+          </span>
+          <span className="text-lg font-bold tracking-tight text-foreground">
+            Shrink<span className="text-primary">Smart</span>
+          </span>
+        </NavLink>
+
+        <nav className="ml-4 hidden gap-1 md:flex">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.end} className={navLinkClass}>
+              {n.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="ml-auto hidden md:block">
+          <StorePicker className="w-56" />
+        </div>
+
         <div className="ml-auto md:hidden">
-          {/* Gate on isMobile so the portaled sheet can't linger on desktop
-              (replaces a set-state-in-effect reset). */}
           <Sheet open={mobileNavOpen && isMobile} onOpenChange={setMobileNavOpen}>
             <Button variant="ghost" size="icon" onClick={() => setMobileNavOpen(true)}>
               <Menu className="h-5 w-5" />
@@ -61,9 +91,27 @@ function Layout() {
             </Button>
             <SheetContent side="left">
               <SheetHeader>
-                <SheetTitle>Navigation</SheetTitle>
+                <SheetTitle>ShrinkSmart</SheetTitle>
               </SheetHeader>
-              <NavLinks className="flex flex-col gap-1" linkClass={mobileNavLinkClass} onClick={() => setMobileNavOpen(false)} />
+              <div className="space-y-4 px-4">
+                <nav className="flex flex-col gap-1">
+                  {NAV.map((n) => (
+                    <NavLink
+                      key={n.to}
+                      to={n.to}
+                      end={n.end}
+                      className={mobileNavLinkClass}
+                      onClick={() => setMobileNavOpen(false)}
+                    >
+                      {n.label}
+                    </NavLink>
+                  ))}
+                </nav>
+                <div>
+                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Active store</p>
+                  <StorePicker className="w-full" />
+                </div>
+              </div>
             </SheetContent>
           </Sheet>
         </div>
@@ -72,6 +120,8 @@ function Layout() {
       <main className="flex-1 p-4 md:p-6">
         <Outlet />
       </main>
+
+      <ShrinkChatPanel />
     </div>
   );
 }
@@ -81,56 +131,17 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/dept/:deptId', element: <DeptLeadView /> },
+      { path: '/manager', element: <StoreManagerView /> },
+      { path: '/district', element: <DistrictView /> },
     ],
   },
 ]);
 
 export default function App() {
-  return <RouterProvider router={router} />;
-}
-
-function HomePage() {
   return (
-    <div className="max-w-2xl mx-auto space-y-6 mt-8">
-      <div className="text-center">
-        <h2 className="text-3xl font-bold mb-2 text-foreground">
-          Welcome to your Databricks App
-        </h2>
-        <p className="text-lg text-muted-foreground">
-          Powered by Databricks AppKit
-        </p>
-      </div>
-
-      <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle>Getting Started</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-sm text-muted-foreground">Your app is ready. Explore the resources below to continue building.</p>
-          <ul className="space-y-2 text-sm">
-            <li>
-              <a
-                href="https://github.com/databricks/appkit"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline underline-offset-4 hover:text-primary/80"
-              >
-                AppKit on GitHub →
-              </a>
-            </li>
-            <li>
-              <a
-                href="https://developers.databricks.com/docs/appkit/v0/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary underline underline-offset-4 hover:text-primary/80"
-              >
-                AppKit documentation →
-              </a>
-            </li>
-          </ul>
-        </CardContent>
-      </Card>
-    </div>
+    <AppStoreProvider>
+      <RouterProvider router={router} />
+    </AppStoreProvider>
   );
 }
