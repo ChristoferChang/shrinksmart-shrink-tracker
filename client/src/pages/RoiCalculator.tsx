@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Card, CardContent } from '@databricks/appkit-ui/react';
 import { ArrowDownRight, Calculator, TrendingUp } from 'lucide-react';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
-import { money, num } from '../lib/format';
+import { money } from '../lib/format';
 
 /** Compact dollars for large chain-wide figures (e.g. $168.0M, $8.4B). */
 function compactMoney(n: number): string {
@@ -46,6 +46,7 @@ function AssumptionSlider({
       <input
         type="range"
         className="roi-slider mt-3"
+        autoComplete="off"
         min={min}
         max={max}
         step={step}
@@ -62,23 +63,20 @@ function AssumptionSlider({
   );
 }
 
-const fmtRevenue = (v: number) => `$${Math.round(v / 1_000_000)}M`;
+const fmtRevenue = (v: number) => `$${Math.round(v / 1_000_000_000)}B`;
 const fmtPct1 = (v: number) => `${v.toFixed(1)}%`;
 const fmtPct0 = (v: number) => `${Math.round(v)}%`;
 
 export function RoiCalculator() {
-  // Slider state is held in human units (dollars / percentage points / count).
-  const [revenue, setRevenue] = useState(40_000_000);
-  const [stores, setStores] = useState(1400);
+  // Slider state is held in human units (dollars / percentage points).
+  const [revenue, setRevenue] = useState(60_000_000_000);
   const [shrinkRate, setShrinkRate] = useState(2.0);
   const [reduction, setReduction] = useState(15);
   const [margin, setMargin] = useState(2.0);
 
-  // Per-store economics, then scaled across the whole business.
-  const perStoreShrink = revenue * (shrinkRate / 100);
-  const perStoreSavings = perStoreShrink * (reduction / 100);
-  const totalShrink = perStoreShrink * stores;
-  const savings = perStoreSavings * stores;
+  // Business-wide calculations.
+  const totalShrink = revenue * (shrinkRate / 100);
+  const savings = totalShrink * (reduction / 100);
   const shrinkAfter = totalShrink - savings;
   const equivSales = savings / (margin / 100);
 
@@ -87,7 +85,6 @@ export function RoiCalculator() {
   const aEquiv = useAnimatedNumber(equivSales);
   const aTotalShrink = useAnimatedNumber(totalShrink);
   const aShrinkAfter = useAnimatedNumber(shrinkAfter);
-  const aPerStore = useAnimatedNumber(perStoreSavings);
 
   const afterPct = totalShrink > 0 ? (shrinkAfter / totalShrink) * 100 : 0;
 
@@ -98,7 +95,7 @@ export function RoiCalculator() {
           <Calculator className="h-6 w-6 text-primary" /> Value &amp; ROI Calculator
         </h2>
         <p className="text-sm text-muted-foreground">
-          Model the dollar impact of catching shrink earlier across the whole business. Set the per-store assumptions and store count on the left and see the value it returns on the right.
+          Model the dollar impact of catching shrink earlier across the whole business. Set the assumptions on the left and see the value it returns on the right.
         </p>
       </div>
 
@@ -108,27 +105,17 @@ export function RoiCalculator() {
           <CardContent className="space-y-7 p-6">
             <div>
               <h3 className="text-base font-semibold text-foreground">Assumptions</h3>
-              <p className="text-xs text-muted-foreground">Per-store economics, scaled across the business. Everything updates live.</p>
+              <p className="text-xs text-muted-foreground">Business-wide inputs. Everything updates live.</p>
             </div>
             <AssumptionSlider
-              label="Average revenue per store"
-              hint="Typical annual grocery sales"
+              label="Total annual revenue"
+              hint="Grocery sales across the entire business"
               value={revenue}
-              min={10_000_000}
-              max={100_000_000}
-              step={1_000_000}
+              min={1_000_000_000}
+              max={100_000_000_000}
+              step={1_000_000_000}
               onChange={setRevenue}
               format={fmtRevenue}
-            />
-            <AssumptionSlider
-              label="Number of stores"
-              hint="Stores in scope across the business"
-              value={stores}
-              min={100}
-              max={1600}
-              step={10}
-              onChange={setStores}
-              format={(v) => num(v)}
             />
             <AssumptionSlider
               label="Current shrink rate"
@@ -173,7 +160,7 @@ export function RoiCalculator() {
                 {compactMoney(aSavings)}
               </p>
               <p className="mt-3 text-sm text-muted-foreground">
-                A {fmtPct0(reduction)} reduction on {compactMoney(aTotalShrink)} of annual shrink across {num(stores)} stores — about {money(Math.round(aPerStore))} per store, recovered straight to the bottom line.
+                A {fmtPct0(reduction)} reduction on {compactMoney(aTotalShrink)} of annual shrink — recovered straight to the bottom line.
               </p>
             </CardContent>
           </Card>
@@ -225,7 +212,7 @@ export function RoiCalculator() {
           </Card>
 
           <p className="px-1 text-xs text-muted-foreground">
-            Illustrative model for planning. Savings = revenue per store × shrink rate × reduction × number of stores. Equivalent sales = savings ÷ net margin.
+            Illustrative model for planning. Savings = total revenue × shrink rate × reduction. Equivalent sales = savings ÷ net margin.
           </p>
         </div>
       </div>
