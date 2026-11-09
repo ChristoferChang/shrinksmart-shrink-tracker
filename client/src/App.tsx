@@ -25,6 +25,7 @@ import { MarkdownSettings } from './pages/MarkdownSettings';
 import { CenterStoreView } from './pages/CenterStoreView';
 import { SupplierAnalytics } from './pages/SupplierAnalytics';
 import { MarkdownTrends } from './pages/MarkdownTrends';
+import { RoiCalculator } from './pages/RoiCalculator';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -32,6 +33,7 @@ const NAV = [
   { to: '/suppliers', label: 'Suppliers', end: false },
   { to: '/markdown-trends', label: 'Markdown Trends', end: false },
   { to: '/district', label: 'District', end: false },
+  { to: '/roi', label: 'ROI Calculator', end: false },
   { to: '/settings', label: 'Markdown Settings', end: false },
 ];
 
@@ -143,6 +145,7 @@ const router = createBrowserRouter([
       { path: '/center', element: <CenterStoreView /> },
       { path: '/suppliers', element: <SupplierAnalytics /> },
       { path: '/markdown-trends', element: <MarkdownTrends /> },
+      { path: '/roi', element: <RoiCalculator /> },
       { path: '/manager', element: <StoreManagerView /> },
       { path: '/district', element: <DistrictView /> },
       { path: '/district/:storeId', element: <DistrictStoreDetail /> },

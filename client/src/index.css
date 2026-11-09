@@ -47,3 +47,62 @@
   --chart-4: oklch(0.62 0.18 20);
   --chart-5: oklch(0.6 0.12 300);
 }
+
+/*
+ * ROI calculator sliders — thick, tactile tracks sized for a back-office
+ * tablet or desktop. The filled (green) portion is painted via an inline
+ * gradient; the track height and thumb live here.
+ */
+.roi-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 12px;
+  border-radius: 9999px;
+  background: var(--muted);
+  outline: none;
+  cursor: pointer;
+}
+.roi-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 3px solid var(--primary);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.22);
+  cursor: grab;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.roi-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
+}
+.roi-slider:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.06);
+}
+.roi-slider::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: #fff;
+  border: 3px solid var(--primary);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.22);
+  cursor: grab;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.roi-slider::-moz-range-thumb:hover {
+  transform: scale(1.14);
+}
+.roi-slider:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .roi-slider::-webkit-slider-thumb,
+  .roi-slider::-moz-range-thumb {
+    transition: none;
+  }
+}
