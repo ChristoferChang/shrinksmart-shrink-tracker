@@ -142,7 +142,7 @@ export function RoiCalculator() {
               hint="Used to translate savings into sales"
               value={margin}
               min={1.0}
-              max={5.0}
+              max={10.0}
               step={0.1}
               onChange={setMargin}
               format={fmtPct1}
