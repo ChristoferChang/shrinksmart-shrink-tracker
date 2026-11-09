@@ -37,13 +37,13 @@ const NAV = [
   { to: '/markdown-trends', label: 'Markdown Trends', end: false },
   { to: '/cold-chain', label: 'Cold Chain', end: false },
   { to: '/district', label: 'District', end: false },
-  { to: '/roi', label: 'ROI Calculator', end: false },
   { to: '/settings', label: 'Markdown Settings', end: false },
+  { to: '/roi', label: 'ROI Calculator', end: false },
 ];
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-    isActive ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+  `whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+    isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
   }`;
 
 const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -75,34 +75,27 @@ function Layout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b bg-background/95 px-4 py-3 backdrop-blur md:px-6">
-        <NavLink to="/" className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Leaf className="h-4 w-4" />
-          </span>
-          <span className="text-lg font-bold tracking-tight text-foreground">
-            Shrink<span className="text-primary">Smart</span>
-          </span>
-        </NavLink>
+      <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur">
+        <div className="flex items-center gap-3 px-4 py-3 md:px-6">
+          <NavLink to="/" className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Leaf className="h-4 w-4" />
+            </span>
+            <span className="text-lg font-bold tracking-tight text-foreground">
+              Shrink<span className="text-primary">Smart</span>
+            </span>
+          </NavLink>
 
-        <nav className="ml-4 hidden gap-1 md:flex">
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} end={n.end} className={navLinkClass}>
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
+          <div className="ml-auto hidden md:block">
+            <StorePicker className="w-56" />
+          </div>
 
-        <div className="ml-auto hidden md:block">
-          <StorePicker className="w-56" />
-        </div>
-
-        <div className="ml-auto md:hidden">
-          <Sheet open={mobileNavOpen && isMobile} onOpenChange={setMobileNavOpen}>
-            <Button variant="ghost" size="icon" onClick={() => setMobileNavOpen(true)}>
-              <Menu className="h-5 w-5" />
-              <span className="sr-only">Open navigation</span>
-            </Button>
+          <div className="ml-auto md:hidden">
+            <Sheet open={mobileNavOpen && isMobile} onOpenChange={setMobileNavOpen}>
+              <Button variant="ghost" size="icon" onClick={() => setMobileNavOpen(true)}>
+                <Menu className="h-5 w-5" />
+                <span className="sr-only">Open navigation</span>
+              </Button>
             <SheetContent side="left">
               <SheetHeader>
                 <SheetTitle>ShrinkSmart</SheetTitle>
@@ -128,7 +121,16 @@ function Layout() {
               </div>
             </SheetContent>
           </Sheet>
+          </div>
         </div>
+
+        <nav className="hidden items-center gap-1 overflow-x-auto border-t px-4 py-2 md:flex md:px-6">
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.end} className={navLinkClass}>
+              {n.label}
+            </NavLink>
+          ))}
+        </nav>
       </header>
 
       <main className="flex-1 p-4 md:p-6">
