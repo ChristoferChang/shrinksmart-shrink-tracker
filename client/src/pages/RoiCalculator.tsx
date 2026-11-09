@@ -2,7 +2,16 @@ import { useState } from 'react';
 import { Card, CardContent } from '@databricks/appkit-ui/react';
 import { ArrowDownRight, Calculator, TrendingUp } from 'lucide-react';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
-import { money } from '../lib/format';
+import { money, num } from '../lib/format';
+
+/** Compact dollars for large chain-wide figures (e.g. $168.0M, $8.4B). */
+function compactMoney(n: number): string {
+  const abs = Math.abs(n);
+  if (abs >= 1_000_000_000) return `$${(n / 1_000_000_000).toFixed(1)}B`;
+  if (abs >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
+  if (abs >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
+  return money(n);
+}
 
 /** A thick, tactile range slider with a live value readout. */
 function AssumptionSlider({
@@ -58,15 +67,18 @@ const fmtPct1 = (v: number) => `${v.toFixed(1)}%`;
 const fmtPct0 = (v: number) => `${Math.round(v)}%`;
 
 export function RoiCalculator() {
-  // Slider state is held in human units (dollars / percentage points).
+  // Slider state is held in human units (dollars / percentage points / count).
   const [revenue, setRevenue] = useState(40_000_000);
+  const [stores, setStores] = useState(1400);
   const [shrinkRate, setShrinkRate] = useState(2.0);
   const [reduction, setReduction] = useState(15);
   const [margin, setMargin] = useState(2.0);
 
-  // Core calculations.
-  const totalShrink = revenue * (shrinkRate / 100);
-  const savings = totalShrink * (reduction / 100);
+  // Per-store economics, then scaled across the whole business.
+  const perStoreShrink = revenue * (shrinkRate / 100);
+  const perStoreSavings = perStoreShrink * (reduction / 100);
+  const totalShrink = perStoreShrink * stores;
+  const savings = perStoreSavings * stores;
   const shrinkAfter = totalShrink - savings;
   const equivSales = savings / (margin / 100);
 
@@ -75,6 +87,7 @@ export function RoiCalculator() {
   const aEquiv = useAnimatedNumber(equivSales);
   const aTotalShrink = useAnimatedNumber(totalShrink);
   const aShrinkAfter = useAnimatedNumber(shrinkAfter);
+  const aPerStore = useAnimatedNumber(perStoreSavings);
 
   const afterPct = totalShrink > 0 ? (shrinkAfter / totalShrink) * 100 : 0;
 
@@ -85,7 +98,7 @@ export function RoiCalculator() {
           <Calculator className="h-6 w-6 text-primary" /> Value &amp; ROI Calculator
         </h2>
         <p className="text-sm text-muted-foreground">
-          Model the dollar impact of catching shrink earlier. Set your store's assumptions on the left and see the value it returns on the right.
+          Model the dollar impact of catching shrink earlier across the whole business. Set the per-store assumptions and store count on the left and see the value it returns on the right.
         </p>
       </div>
 
@@ -95,17 +108,27 @@ export function RoiCalculator() {
           <CardContent className="space-y-7 p-6">
             <div>
               <h3 className="text-base font-semibold text-foreground">Assumptions</h3>
-              <p className="text-xs text-muted-foreground">Drag to match this store. Everything updates live.</p>
+              <p className="text-xs text-muted-foreground">Per-store economics, scaled across the business. Everything updates live.</p>
             </div>
             <AssumptionSlider
-              label="Annual store revenue"
-              hint="Total grocery sales for the store"
+              label="Average revenue per store"
+              hint="Typical annual grocery sales"
               value={revenue}
               min={10_000_000}
               max={100_000_000}
               step={1_000_000}
               onChange={setRevenue}
               format={fmtRevenue}
+            />
+            <AssumptionSlider
+              label="Number of stores"
+              hint="Stores in scope across the business"
+              value={stores}
+              min={100}
+              max={1600}
+              step={10}
+              onChange={setStores}
+              format={(v) => num(v)}
             />
             <AssumptionSlider
               label="Current shrink rate"
@@ -145,12 +168,12 @@ export function RoiCalculator() {
           {/* Hero metric */}
           <Card className="overflow-hidden border-primary/30 bg-primary/5 shadow-sm">
             <CardContent className="p-6">
-              <p className="text-xs font-medium uppercase tracking-wide text-primary/80">Annual savings per store</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-primary/80">Annual savings across the business</p>
               <p className="mt-1 text-5xl font-extrabold tabular-nums leading-none text-primary sm:text-6xl">
-                {money(Math.round(aSavings))}
+                {compactMoney(aSavings)}
               </p>
               <p className="mt-3 text-sm text-muted-foreground">
-                A {fmtPct0(reduction)} reduction on {money(Math.round(aTotalShrink))} of annual shrink — recovered straight to the bottom line.
+                A {fmtPct0(reduction)} reduction on {compactMoney(aTotalShrink)} of annual shrink across {num(stores)} stores — about {money(Math.round(aPerStore))} per store, recovered straight to the bottom line.
               </p>
             </CardContent>
           </Card>
@@ -162,8 +185,8 @@ export function RoiCalculator() {
                 <TrendingUp className="h-5 w-5" />
               </span>
               <p className="text-sm leading-relaxed text-foreground">
-                To generate this same profit through top-line revenue, this store would need to sell{' '}
-                <span className="font-bold text-primary">{money(Math.round(aEquiv))}</span> more in groceries this year.
+                To generate this same profit through top-line revenue, the business would need to sell{' '}
+                <span className="font-bold text-primary">{compactMoney(aEquiv)}</span> more in groceries this year.
               </p>
             </CardContent>
           </Card>
@@ -174,13 +197,13 @@ export function RoiCalculator() {
               <div className="flex items-baseline justify-between">
                 <h3 className="text-base font-semibold text-foreground">Annual shrink: before vs. after</h3>
                 <span className="flex items-center gap-1 text-sm font-semibold text-primary">
-                  <ArrowDownRight className="h-4 w-4" /> {money(Math.round(aSavings))} saved
+                  <ArrowDownRight className="h-4 w-4" /> {compactMoney(aSavings)} saved
                 </span>
               </div>
               <div className="mt-6 grid grid-cols-2 gap-8">
                 {/* Before */}
                 <div className="flex flex-col items-center">
-                  <span className="mb-2 text-lg font-bold tabular-nums text-foreground">{money(Math.round(aTotalShrink))}</span>
+                  <span className="mb-2 text-lg font-bold tabular-nums text-foreground">{compactMoney(aTotalShrink)}</span>
                   <div className="flex h-44 w-full items-end">
                     <div className="w-full rounded-t-lg bg-destructive/80" style={{ height: '100%' }} />
                   </div>
@@ -188,7 +211,7 @@ export function RoiCalculator() {
                 </div>
                 {/* After */}
                 <div className="flex flex-col items-center">
-                  <span className="mb-2 text-lg font-bold tabular-nums text-foreground">{money(Math.round(aShrinkAfter))}</span>
+                  <span className="mb-2 text-lg font-bold tabular-nums text-foreground">{compactMoney(aShrinkAfter)}</span>
                   <div className="flex h-44 w-full items-end">
                     <div
                       className="w-full rounded-t-lg bg-primary transition-[height] duration-500 ease-out"
@@ -202,7 +225,7 @@ export function RoiCalculator() {
           </Card>
 
           <p className="px-1 text-xs text-muted-foreground">
-            Illustrative model for planning. Savings = revenue × shrink rate × reduction. Equivalent sales = savings ÷ net margin.
+            Illustrative model for planning. Savings = revenue per store × shrink rate × reduction × number of stores. Equivalent sales = savings ÷ net margin.
           </p>
         </div>
       </div>
