@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@databricks/appkit-ui/react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   Clock,
   FileText,
@@ -56,6 +58,19 @@ export function AgenticAlertCard({
   const domain = DOMAIN_META[alert.domain];
   const DomainIcon = DOMAIN_ICONS[domain.icon] ?? Sparkles;
 
+  // Which recommended actions the employee has approved. Starts empty so the
+  // AI never acts on its own — a human must opt into each step.
+  const [approved, setApproved] = useState<Set<number>>(() => new Set());
+  const toggle = (i: number) =>
+    setApproved((prev) => {
+      const next = new Set(prev);
+      if (next.has(i)) next.delete(i);
+      else next.add(i);
+      return next;
+    });
+  const allApproved = alert.actions.length > 0 && approved.size === alert.actions.length;
+  const canApply = approved.size > 0;
+
   if (alert.resolved) {
     return (
       <div className="rounded-xl border border-success/40 bg-success/5 p-4">
@@ -78,7 +93,7 @@ export function AgenticAlertCard({
           ))}
           <li className="flex items-start gap-2 text-sm font-medium text-foreground">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-            {alert.confirmLabel} — confirmed
+            Approved by you — {alert.confirmLabel}
           </li>
         </ul>
       </div>
@@ -118,28 +133,52 @@ export function AgenticAlertCard({
 
         <div>
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Autonomous actions taken</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Recommended actions</p>
             <span className="text-sm font-bold tabular-nums text-destructive">{money(alert.valueAtRisk)} at risk</span>
           </div>
-          <ul className="mt-2 space-y-2">
-            {alert.actions.map((act) => {
+          <p className="mt-0.5 text-xs text-muted-foreground">Review and approve each step — nothing runs until you say so.</p>
+          <ul className="mt-2 space-y-1.5">
+            {alert.actions.map((act, i) => {
               const Icon = act.icon ? ACTION_ICONS[act.icon] : undefined;
+              const checked = approved.has(i);
               return (
-                <li key={act.label} className="flex items-start gap-2 text-sm text-foreground">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                  <span className="flex items-center gap-1.5">
-                    {Icon ? <Icon className="h-3.5 w-3.5 text-muted-foreground" /> : null}
-                    {act.label}
-                  </span>
+                <li key={act.label}>
+                  <button
+                    type="button"
+                    onClick={() => toggle(i)}
+                    aria-pressed={checked}
+                    className={`flex w-full items-start gap-2.5 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors ${
+                      checked ? 'border-primary/40 bg-primary/5 text-foreground' : 'border-border hover:bg-muted/60 text-foreground'
+                    }`}
+                  >
+                    <span
+                      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                        checked ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40'
+                      }`}
+                    >
+                      {checked ? <Check className="h-3 w-3" /> : null}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      {Icon ? <Icon className="h-3.5 w-3.5 text-muted-foreground" /> : null}
+                      {act.label}
+                    </span>
+                  </button>
                 </li>
               );
             })}
           </ul>
         </div>
 
-        <Button className="w-full gap-2" onClick={() => onResolve(alert.id)}>
-          <PackageCheck className="h-4 w-4" /> {alert.confirmLabel}
-        </Button>
+        <div>
+          <Button className="w-full gap-2" disabled={!canApply} onClick={() => onResolve(alert.id)}>
+            <PackageCheck className="h-4 w-4" />
+            {alert.confirmLabel}
+            {canApply && !allApproved ? ` (${approved.size} of ${alert.actions.length})` : ''}
+          </Button>
+          {!canApply ? (
+            <p className="mt-1.5 text-center text-xs text-muted-foreground">Select at least one action to approve.</p>
+          ) : null}
+        </div>
       </div>
     </div>
   );

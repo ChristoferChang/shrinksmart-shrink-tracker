@@ -88,7 +88,7 @@ export function ColdChain() {
           <Thermometer className="h-6 w-6 text-primary" /> Cold Chain &amp; Spoilage Prevention
         </h2>
         <p className="text-sm text-muted-foreground">
-          Real-time IoT temperatures across every refrigeration unit — with an agentic AI that acts the moment a cooler starts to fail.
+          Real-time IoT temperatures across every refrigeration unit — with an agentic AI that recommends the next move the moment a cooler starts to fail.
         </p>
       </div>
 

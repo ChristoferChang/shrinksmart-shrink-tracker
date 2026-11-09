@@ -78,8 +78,8 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       diagnosis:
         'Cross-referenced inventory: $8,450 of Premium Beef at risk. Backroom Walk-in #2 has sufficient space to receive product.',
       actions: [
-        { label: 'Dispatched alert to Meat Manager handheld', icon: 'phone' },
-        { label: 'Submitted priority work order to refrigeration vendor', icon: 'wrench' },
+        { label: 'Dispatch alert to Meat Manager handheld', icon: 'phone' },
+        { label: 'Submit priority work order to refrigeration vendor', icon: 'wrench' },
       ],
       valueAtRisk: 8450,
       confirmLabel: 'Confirm Product Moved to Backroom',
@@ -99,9 +99,9 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       diagnosis:
         'Recurring short code dates on delivery. FreshCo supplies the same product group at roughly half the shrink rate.',
       actions: [
-        { label: 'Drafted vendor credit claim for $939', icon: 'file' },
-        { label: 'Lowered next GreenLine order par by 15%', icon: 'trending-down' },
-        { label: 'Flagged the produce buyer to review sourcing', icon: 'flag' },
+        { label: 'Draft vendor credit claim for $939', icon: 'file' },
+        { label: 'Lower next GreenLine order par by 15%', icon: 'trending-down' },
+        { label: 'Flag the produce buyer to review sourcing', icon: 'flag' },
       ],
       valueAtRisk: 939,
       confirmLabel: 'Submit claim & par change',
@@ -120,9 +120,9 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       diagnosis:
         'At current velocity, ~11 loaves go unsold. A 30% markdown now clears the shelf and recovers most of the cost.',
       actions: [
-        { label: 'Queued shelf-tag reprints at 30% off', icon: 'tag' },
-        { label: 'Posted the markdown list to the bakery handheld', icon: 'phone' },
-        { label: 'Scheduled a 6 PM escalation to 50% if needed', icon: 'clock' },
+        { label: 'Print shelf tags at 30% off', icon: 'tag' },
+        { label: 'Post the markdown list to the bakery handheld', icon: 'phone' },
+        { label: 'Schedule a 6 PM escalation to 50% if needed', icon: 'clock' },
       ],
       valueAtRisk: 210,
       confirmLabel: 'Apply markdowns',
@@ -142,8 +142,8 @@ export function seedAgenticAlerts(): AgenticAlert[] {
         'Holding-time waste is likely in ~2 hours. Trimming the next batch avoids overproduction without risking out-of-stocks.',
       actions: [
         { label: 'Cut the next batch by 2 trays', icon: 'trending-down' },
-        { label: 'Rerouted surplus to the markdown queue', icon: 'tag' },
-        { label: 'Notified the deli lead', icon: 'phone' },
+        { label: 'Reroute surplus to the markdown queue', icon: 'tag' },
+        { label: 'Notify the deli lead', icon: 'phone' },
       ],
       valueAtRisk: 165,
       confirmLabel: 'Approve batch cut',
@@ -161,8 +161,8 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       problem: '$319 of shrink across 24 events has no reason code, so root-cause reporting is incomplete.',
       diagnosis: 'AI matched POS + inventory patterns to likely reason codes for most events; a few need a human call.',
       actions: [
-        { label: 'Auto-categorized 18 of 24 events with high confidence', icon: 'sparkles' },
-        { label: 'Routed the remaining 6 to the right department leads', icon: 'phone' },
+        { label: 'Apply AI-suggested categories to 18 of 24 events', icon: 'sparkles' },
+        { label: 'Route the remaining 6 to the right department leads', icon: 'phone' },
       ],
       valueAtRisk: 319,
       confirmLabel: 'Accept categorizations',
@@ -179,8 +179,8 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       problem: 'Italian Sub has been marked down in 6 of the last 6 weeks — $471 of product, a standing over-production.',
       diagnosis: 'This is structural, not a one-off. A standing par reduction plus a sourcing review addresses the root cause.',
       actions: [
-        { label: 'Drafted a 20% par-level reduction for grab & go', icon: 'trending-down' },
-        { label: 'Opened a sourcing review with Boar\u2019s Choice', icon: 'file' },
+        { label: 'Set a 20% par-level reduction for grab & go', icon: 'trending-down' },
+        { label: 'Open a sourcing review with Boar\u2019s Choice', icon: 'file' },
       ],
       valueAtRisk: 471,
       confirmLabel: 'Approve par change',
@@ -201,8 +201,8 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       diagnosis:
         'Cross-referenced inventory: $12,300 of frozen product at risk. Backroom Freezer #1 has capacity to receive it.',
       actions: [
-        { label: 'Dispatched alert to the Frozen lead handheld', icon: 'phone' },
-        { label: 'Submitted priority work order to refrigeration vendor', icon: 'wrench' },
+        { label: 'Dispatch alert to the Frozen lead handheld', icon: 'phone' },
+        { label: 'Submit priority work order to refrigeration vendor', icon: 'wrench' },
       ],
       valueAtRisk: 12300,
       confirmLabel: 'Confirm Product Moved to Backroom Freezer',
@@ -220,9 +220,9 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       problem: 'OceanBest salmon shrink is running well above the seafood average — $1,240 lost in the last 6 weeks.',
       diagnosis: 'Deliveries arriving with short sell-by windows. Gulf Catch Co offers the same cut with longer dating.',
       actions: [
-        { label: 'Drafted vendor credit claim for $1,240', icon: 'file' },
-        { label: 'Lowered next OceanBest order par by 15%', icon: 'trending-down' },
-        { label: 'Flagged the seafood buyer to review sourcing', icon: 'flag' },
+        { label: 'Draft vendor credit claim for $1,240', icon: 'file' },
+        { label: 'Lower next OceanBest order par by 15%', icon: 'trending-down' },
+        { label: 'Flag the seafood buyer to review sourcing', icon: 'flag' },
       ],
       valueAtRisk: 1240,
       confirmLabel: 'Submit claim & par change',
@@ -240,9 +240,9 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       problem: '18 clamshells of strawberries are pacing to miss sell-through before close.',
       diagnosis: 'At current velocity, ~13 go unsold. A 30% markdown now clears them and recovers most of the cost.',
       actions: [
-        { label: 'Queued shelf-tag reprints at 30% off', icon: 'tag' },
-        { label: 'Posted the markdown list to the produce handheld', icon: 'phone' },
-        { label: 'Scheduled a 6 PM escalation to 50% if needed', icon: 'clock' },
+        { label: 'Print shelf tags at 30% off', icon: 'tag' },
+        { label: 'Post the markdown list to the produce handheld', icon: 'phone' },
+        { label: 'Schedule a 6 PM escalation to 50% if needed', icon: 'clock' },
       ],
       valueAtRisk: 155,
       confirmLabel: 'Apply markdowns',
@@ -260,8 +260,8 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       problem: '$452 of shrink across 31 events has no reason code, so root-cause reporting is incomplete.',
       diagnosis: 'AI matched POS + inventory patterns to likely reason codes for most events; a few need a human call.',
       actions: [
-        { label: 'Auto-categorized 24 of 31 events with high confidence', icon: 'sparkles' },
-        { label: 'Routed the remaining 7 to the right department leads', icon: 'phone' },
+        { label: 'Apply AI-suggested categories to 24 of 31 events', icon: 'sparkles' },
+        { label: 'Route the remaining 7 to the right department leads', icon: 'phone' },
       ],
       valueAtRisk: 452,
       confirmLabel: 'Accept categorizations',
@@ -280,8 +280,8 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       problem: 'Backroom Dairy Cooler is drifting above range (39°F) — not yet critical.',
       diagnosis: 'Likely a door-seal issue. Product is still in a safe range, so no move is needed yet; the AI will escalate at 42°F.',
       actions: [
-        { label: 'Notified the dairy lead to check the door seal', icon: 'phone' },
-        { label: 'Logged a routine refrigeration work order', icon: 'wrench' },
+        { label: 'Notify the dairy lead to check the door seal', icon: 'phone' },
+        { label: 'Log a routine refrigeration work order', icon: 'wrench' },
       ],
       valueAtRisk: 7800,
       confirmLabel: 'Acknowledge & monitor',
@@ -297,7 +297,7 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       eta: 'watch',
       problem: 'FreshCo packaged salads are trending slightly above the produce average this month.',
       diagnosis: 'Still within normal range, but worth watching before it becomes a pattern. No action required yet.',
-      actions: [{ label: 'Added FreshCo to the weekly supplier watch list', icon: 'flag' }],
+      actions: [{ label: 'Add FreshCo to the weekly supplier watch list', icon: 'flag' }],
       valueAtRisk: 240,
       confirmLabel: 'Acknowledge',
       resolutionNote: 'FreshCo added to the weekly supplier watch list.',
@@ -361,7 +361,7 @@ export function crossCategoryInsights(open: AgenticAlert[]): string[] {
   if (open.length === 0) return [];
   const out: string[] = [];
   const total = open.reduce((s, a) => s + a.valueAtRisk, 0);
-  out.push(`${open.length} open issues totaling ${usd(total)} at risk — the AI has already taken ${open.reduce((s, a) => s + a.actions.length, 0)} autonomous actions awaiting your confirmation.`);
+  out.push(`${open.length} open issues totaling ${usd(total)} at risk — the AI has prepared ${open.reduce((s, a) => s + a.actions.length, 0)} recommended actions awaiting your approval.`);
 
   // Shared root cause: short code dates / expiry shows up across domains.
   const expiryDomains = open.filter((a) => ['cold-chain', 'supplier', 'markdown', 'chronic'].includes(a.domain));

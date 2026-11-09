@@ -24,7 +24,7 @@ export function ActionCenterHub() {
           <Sparkles className="h-6 w-6 text-primary" /> AI Action Center
         </h2>
         <p className="text-sm text-muted-foreground">
-          Every open shrink risk across the store — cold chain, suppliers, markdowns, pace, and triage — with the actions the AI has already taken, in one place.
+          Every open shrink risk across the store — cold chain, suppliers, markdowns, pace, and triage — with the actions the AI recommends, ready for your approval.
         </p>
       </div>
 
@@ -40,9 +40,9 @@ export function ActionCenterHub() {
           <p className="text-xs text-muted-foreground">{critical} critical</p>
         </div>
         <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Actions taken</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Recommended actions</p>
           <p className="mt-1 text-2xl font-bold tabular-nums text-primary">{actionsTaken}</p>
-          <p className="text-xs text-muted-foreground">autonomously</p>
+          <p className="text-xs text-muted-foreground">awaiting approval</p>
         </div>
         <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Resolved</p>
