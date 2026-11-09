@@ -5,3 +5,5 @@ env:
   # no raw Anthropic key is needed and nothing leaves Databricks' network.
   - name: DATABRICKS_SERVING_ENDPOINT_NAME
     value: 'databricks-claude-sonnet-4-5'
+health_check:
+  path: /health
