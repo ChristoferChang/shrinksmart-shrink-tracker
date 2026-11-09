@@ -227,8 +227,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       if (alert.domain === 'cold-chain' && alert.meta?.coolerId) {
         const { coolerId, movedToId, movedToName } = alert.meta;
         setCoolers((prev) => {
-          const moved = prev.find((c) => c.id === coolerId)?.valueAtRisk ?? 0;
+          const moved = prev.find((c) => c.store_id === alert.store_id && c.id === coolerId)?.valueAtRisk ?? 0;
           return prev.map((c) => {
+            if (c.store_id !== alert.store_id) return c;
             if (c.id === coolerId) return { ...c, valueAtRisk: 0, note: movedToName ? `Product moved to ${movedToName}` : 'Product moved' };
             if (movedToId && c.id === movedToId) return { ...c, valueAtRisk: c.valueAtRisk + moved };
             return c;

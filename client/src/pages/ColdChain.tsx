@@ -64,8 +64,9 @@ function CoolerCard({ cooler }: { cooler: Cooler }) {
 }
 
 export function ColdChain() {
-  const { coolers, agenticAlerts, resolveAlert } = useAppStore();
-  const coldAlerts = agenticAlerts.filter((a) => a.domain === 'cold-chain');
+  const { coolers: allCoolers, agenticAlerts, resolveAlert, storeId } = useAppStore();
+  const coolers = useMemo(() => allCoolers.filter((c) => c.store_id === storeId), [allCoolers, storeId]);
+  const coldAlerts = agenticAlerts.filter((a) => a.domain === 'cold-chain' && a.store_id === storeId);
 
   const totals = useMemo(() => {
     const atRisk = coolers.filter((c) => c.status !== 'optimal').reduce((s, c) => s + c.valueAtRisk, 0);

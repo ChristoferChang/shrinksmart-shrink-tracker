@@ -53,7 +53,7 @@ interface Drill {
 
 export function StoreManagerView() {
   const { shrinkEntries, storeId, currentStore, markdownItemsForStore, markdownTakenFor, markdownConfig, agenticAlerts, resolveAlert } = useAppStore();
-  const triageAlerts = agenticAlerts.filter((a) => a.domain === 'uncategorized');
+  const triageAlerts = agenticAlerts.filter((a) => a.domain === 'uncategorized' && a.store_id === storeId);
   const [rangeKey, setRangeKey] = useState<RangeKey>('this-week');
   const [drill, setDrill] = useState<Drill | null>(null);
   const range = makeRange(rangeKey);

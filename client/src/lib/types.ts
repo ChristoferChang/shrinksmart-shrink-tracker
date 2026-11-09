@@ -217,6 +217,7 @@ export interface MarkdownAction {
 export type CoolerStatus = 'optimal' | 'warning' | 'critical';
 export interface Cooler {
   id: string;
+  store_id: string;
   name: string;
   zone: 'sales' | 'backroom';
   type: 'fridge' | 'freezer';
@@ -242,6 +243,7 @@ export interface AgenticAction {
 // shared unit powering every Action Center surface in the app.
 export interface AgenticAlert {
   id: string;
+  store_id: string;
   domain: AlertDomain;
   severity: AlertSeverity;
   title: string; // e.g. "Meat Dept Display #4" or "GreenLine · Shredded Lettuce"

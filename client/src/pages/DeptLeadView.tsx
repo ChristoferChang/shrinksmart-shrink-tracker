@@ -82,7 +82,7 @@ export function DeptLeadView() {
   const needsReview = [...todayShrink].filter((e) => !isCategorized(e)).sort((a, b) => entryDollars(b) - entryDollars(a));
   const schedule = SCHEDULES.filter((s) => s.department_id === (dept.id as 'meat' | 'seafood' | 'produce'));
   const yields = YIELD_TRACKS.filter((y) => y.department_id === dept.id);
-  const deptAlerts = agenticAlerts.filter((a) => ['markdown', 'pace'].includes(a.domain) && a.department_id === dept.id);
+  const deptAlerts = agenticAlerts.filter((a) => ['markdown', 'pace'].includes(a.domain) && a.department_id === dept.id && a.store_id === storeId);
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-24">

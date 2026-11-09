@@ -27,7 +27,7 @@ const WEEKS = 6;
 
 export function MarkdownTrends() {
   const { markdownEvents, storeId, currentStore, agenticAlerts, resolveAlert } = useAppStore();
-  const chronicAlerts = agenticAlerts.filter((a) => a.domain === 'chronic');
+  const chronicAlerts = agenticAlerts.filter((a) => a.domain === 'chronic' && a.store_id === storeId);
 
   const scoped = useMemo(() => {
     const weeks = lastNWeeks(WEEKS);

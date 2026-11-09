@@ -41,8 +41,8 @@ const RANGE_OPTIONS: { key: RangeKey; label: string }[] = [
 ];
 
 export function SupplierAnalytics() {
-  const { shrinkEntries, stores, agenticAlerts, resolveAlert } = useAppStore();
-  const supplierAlerts = agenticAlerts.filter((a) => a.domain === 'supplier');
+  const { shrinkEntries, stores, agenticAlerts, resolveAlert, storeId } = useAppStore();
+  const supplierAlerts = agenticAlerts.filter((a) => a.domain === 'supplier' && a.store_id === storeId);
   const [rangeKey, setRangeKey] = useState<RangeKey>('this-month');
   const [selected, setSelected] = useState<string | null>(null);
   const range = makeRange(rangeKey);

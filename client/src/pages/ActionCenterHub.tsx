@@ -6,10 +6,11 @@ import { crossCategoryInsights, sortAlerts } from '../lib/agentic';
 import { money } from '../lib/format';
 
 export function ActionCenterHub() {
-  const { agenticAlerts, resolveAlert } = useAppStore();
+  const { agenticAlerts, resolveAlert, storeId } = useAppStore();
+  const scoped = useMemo(() => agenticAlerts.filter((a) => a.store_id === storeId), [agenticAlerts, storeId]);
 
-  const open = useMemo(() => sortAlerts(agenticAlerts.filter((a) => !a.resolved)), [agenticAlerts]);
-  const resolved = agenticAlerts.filter((a) => a.resolved);
+  const open = useMemo(() => sortAlerts(scoped.filter((a) => !a.resolved)), [scoped]);
+  const resolved = scoped.filter((a) => a.resolved);
   const insights = useMemo(() => crossCategoryInsights(open), [open]);
 
   const totalAtRisk = open.reduce((s, a) => s + a.valueAtRisk, 0);
