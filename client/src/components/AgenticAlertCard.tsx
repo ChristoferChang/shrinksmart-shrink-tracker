@@ -172,7 +172,7 @@ export function AgenticAlertCard({
         <div>
           <Button className="w-full gap-2" disabled={!canApply} onClick={() => onResolve(alert.id)}>
             <PackageCheck className="h-4 w-4" />
-            {alert.confirmLabel}
+            Submit
             {canApply && !allApproved ? ` (${approved.size} of ${alert.actions.length})` : ''}
           </Button>
           {!canApply ? (
