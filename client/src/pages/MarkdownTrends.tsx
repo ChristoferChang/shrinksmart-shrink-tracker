@@ -11,6 +11,7 @@ import {
 } from '@databricks/appkit-ui/react';
 import { AlertTriangle, Repeat, SlidersHorizontal, TicketPercent, Truck } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
+import { ActionCenter } from '../components/ActionCenter';
 import { DEPT_BY_ID } from '../lib/departments';
 import {
   lastNWeeks,
@@ -25,7 +26,8 @@ import type { DepartmentId } from '../lib/types';
 const WEEKS = 6;
 
 export function MarkdownTrends() {
-  const { markdownEvents, storeId, currentStore } = useAppStore();
+  const { markdownEvents, storeId, currentStore, agenticAlerts, resolveAlert } = useAppStore();
+  const chronicAlerts = agenticAlerts.filter((a) => a.domain === 'chronic');
 
   const scoped = useMemo(() => {
     const weeks = lastNWeeks(WEEKS);
@@ -64,6 +66,8 @@ export function MarkdownTrends() {
           <Link to="/settings"><Button variant="outline" className="gap-2"><SlidersHorizontal className="h-4 w-4" /> Markdown settings</Button></Link>
         </div>
       </div>
+
+      {chronicAlerts.length > 0 ? <ActionCenter alerts={chronicAlerts} onResolve={resolveAlert} /> : null}
 
       {topChronic ? (
         <div className="flex items-start gap-2.5 rounded-xl border-2 border-warning bg-warning/10 p-4">

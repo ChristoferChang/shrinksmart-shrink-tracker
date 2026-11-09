@@ -212,6 +212,53 @@ export interface MarkdownAction {
   timestamp: string;
 }
 
+// ---- Agentic AI Action Center (shared across the app) ------------------
+// An IoT-monitored refrigeration unit (Cold Chain page).
+export type CoolerStatus = 'optimal' | 'warning' | 'critical';
+export interface Cooler {
+  id: string;
+  name: string;
+  zone: 'sales' | 'backroom';
+  type: 'fridge' | 'freezer';
+  low: number;
+  high: number;
+  temp: number;
+  status: CoolerStatus;
+  valueAtRisk: number;
+  rising?: boolean;
+  note?: string;
+}
+
+// Which part of the business an agentic alert comes from.
+export type AlertDomain = 'cold-chain' | 'markdown' | 'supplier' | 'uncategorized' | 'chronic' | 'pace';
+export type AlertSeverity = 'critical' | 'warning' | 'info';
+
+export interface AgenticAction {
+  label: string;
+  icon?: string; // key into an icon map in the UI
+}
+
+// One thing the AI noticed, diagnosed, and already started acting on — the
+// shared unit powering every Action Center surface in the app.
+export interface AgenticAlert {
+  id: string;
+  domain: AlertDomain;
+  severity: AlertSeverity;
+  title: string; // e.g. "Meat Dept Display #4" or "GreenLine · Shredded Lettuce"
+  eta?: string; // short urgency label, e.g. "~4h to spoilage"
+  problem: string;
+  diagnosis: string;
+  actions: AgenticAction[];
+  valueAtRisk: number;
+  confirmLabel: string;
+  resolutionNote: string;
+  department_id?: DepartmentId;
+  linkTo?: string; // originating page
+  resolved?: boolean;
+  // Domain-specific side-effect metadata (e.g. cold-chain product move).
+  meta?: { coolerId?: string; movedToId?: string; movedToName?: string };
+}
+
 // A historical markdown event — one product marked down to clear before it
 // expires. The ledger of these powers Markdown Trends (which items/brands get
 // repeatedly marked down, so the business can address it strategically).

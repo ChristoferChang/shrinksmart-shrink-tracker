@@ -1,0 +1,146 @@
+import { Link } from 'react-router';
+import { Button } from '@databricks/appkit-ui/react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  FileText,
+  Flag,
+  Gauge,
+  PackageCheck,
+  Repeat,
+  ShieldCheck,
+  Smartphone,
+  Sparkles,
+  Tag,
+  Thermometer,
+  TrendingDown,
+  Truck,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
+import { DOMAIN_META, SEVERITY_META } from '../lib/agentic';
+import { money } from '../lib/format';
+import type { AgenticAlert } from '../lib/types';
+
+const ACTION_ICONS: Record<string, LucideIcon> = {
+  phone: Smartphone,
+  wrench: Wrench,
+  file: FileText,
+  'trending-down': TrendingDown,
+  flag: Flag,
+  tag: Tag,
+  clock: Clock,
+  sparkles: Sparkles,
+};
+
+const DOMAIN_ICONS: Record<string, LucideIcon> = {
+  thermometer: Thermometer,
+  tag: Tag,
+  truck: Truck,
+  sparkles: Sparkles,
+  repeat: Repeat,
+  gauge: Gauge,
+};
+
+export function AgenticAlertCard({
+  alert,
+  onResolve,
+  showDomainTag = false,
+}: {
+  alert: AgenticAlert;
+  onResolve: (id: string) => void;
+  showDomainTag?: boolean;
+}) {
+  const sev = SEVERITY_META[alert.severity];
+  const domain = DOMAIN_META[alert.domain];
+  const DomainIcon = DOMAIN_ICONS[domain.icon] ?? Sparkles;
+
+  if (alert.resolved) {
+    return (
+      <div className="rounded-xl border border-success/40 bg-success/5 p-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-5 w-5 shrink-0 text-success" />
+          <span className="text-sm font-bold text-success">Resolved · {alert.title}</span>
+          {showDomainTag ? (
+            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <DomainIcon className="h-3 w-3" /> {domain.label}
+            </span>
+          ) : null}
+        </div>
+        <p className="mt-2 text-sm text-foreground">{alert.resolutionNote}</p>
+        <ul className="mt-3 space-y-2">
+          {alert.actions.map((a) => (
+            <li key={a.label} className="flex items-start gap-2 text-sm text-muted-foreground">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              {a.label}
+            </li>
+          ))}
+          <li className="flex items-start gap-2 text-sm font-medium text-foreground">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+            {alert.confirmLabel} — confirmed
+          </li>
+        </ul>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`overflow-hidden rounded-xl border-2 bg-card ${sev.border}`}>
+      <div className={`flex items-center gap-2 border-b px-4 py-2.5 ${sev.headerBg}`}>
+        <AlertTriangle className={`h-4 w-4 shrink-0 ${sev.headerText}`} />
+        <span className={`text-sm font-bold ${sev.headerText}`}>
+          {sev.label} · {alert.title}
+        </span>
+        {alert.eta ? <span className={`ml-auto text-xs font-semibold ${sev.headerText}`}>{alert.eta}</span> : null}
+      </div>
+      <div className="space-y-4 p-4">
+        {showDomainTag ? (
+          <Link
+            to={alert.linkTo ?? domain.route}
+            className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <DomainIcon className="h-3 w-3" /> {domain.label}
+          </Link>
+        ) : null}
+
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Problem</p>
+          <p className="mt-0.5 text-sm text-foreground">{alert.problem}</p>
+        </div>
+
+        <div className="rounded-lg bg-primary/5 p-3">
+          <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-primary">
+            <Sparkles className="h-3.5 w-3.5" /> AI diagnosis
+          </p>
+          <p className="mt-1 text-sm text-foreground">{alert.diagnosis}</p>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Autonomous actions taken</p>
+            <span className="text-sm font-bold tabular-nums text-destructive">{money(alert.valueAtRisk)} at risk</span>
+          </div>
+          <ul className="mt-2 space-y-2">
+            {alert.actions.map((act) => {
+              const Icon = act.icon ? ACTION_ICONS[act.icon] : undefined;
+              return (
+                <li key={act.label} className="flex items-start gap-2 text-sm text-foreground">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                  <span className="flex items-center gap-1.5">
+                    {Icon ? <Icon className="h-3.5 w-3.5 text-muted-foreground" /> : null}
+                    {act.label}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <Button className="w-full gap-2" onClick={() => onResolve(alert.id)}>
+          <PackageCheck className="h-4 w-4" /> {alert.confirmLabel}
+        </Button>
+      </div>
+    </div>
+  );
+}

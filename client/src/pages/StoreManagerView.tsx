@@ -16,6 +16,7 @@ import {
 } from '@databricks/appkit-ui/react';
 import { Check, Download, TicketPercent, TrendingDown, TrendingUp, Truck } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
+import { ActionCenter } from '../components/ActionCenter';
 import { ALL_DEPARTMENTS, DEPT_BY_ID, categoryLabel } from '../lib/departments';
 import { Link } from 'react-router';
 import { fmtClockShort } from '../lib/clock';
@@ -51,7 +52,8 @@ interface Drill {
 }
 
 export function StoreManagerView() {
-  const { shrinkEntries, storeId, currentStore, markdownItemsForStore, markdownTakenFor, markdownConfig } = useAppStore();
+  const { shrinkEntries, storeId, currentStore, markdownItemsForStore, markdownTakenFor, markdownConfig, agenticAlerts, resolveAlert } = useAppStore();
+  const triageAlerts = agenticAlerts.filter((a) => a.domain === 'uncategorized');
   const [rangeKey, setRangeKey] = useState<RangeKey>('this-week');
   const [drill, setDrill] = useState<Drill | null>(null);
   const range = makeRange(rangeKey);
@@ -144,6 +146,8 @@ export function StoreManagerView() {
       <p className="-mt-2 text-xs text-muted-foreground">
         Boxes and charts below cover <span className="font-medium text-foreground">{range.label}</span> unless noted. Markdown
         recommendations reflect live status right now.</p>
+
+      {triageAlerts.length > 0 ? <ActionCenter alerts={triageAlerts} onResolve={resolveAlert} /> : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiStat label={`Total shrink $ · ${range.label}`} value={money(total)} sub={<span className="flex items-center gap-1.5">{scoped.length} events <CalculatedTag /></span>} tone="destructive" />

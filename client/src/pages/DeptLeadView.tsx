@@ -15,6 +15,7 @@ import {
 } from '@databricks/appkit-ui/react';
 import { ClipboardList, ListChecks, Inbox, TicketPercent, TriangleAlert, CalendarClock, SlidersHorizontal, Plus, Check, TrendingDown, TrendingUp, LineChart as LineChartIcon } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
+import { ActionCenter } from '../components/ActionCenter';
 import { DEPT_BY_ID, categoryLabel } from '../lib/departments';
 import { PRODUCTS, SCHEDULES, YIELD_TRACKS } from '../lib/catalog';
 import { fmtClock } from '../lib/clock';
@@ -33,7 +34,7 @@ import { CalculatedTag } from '../components/CalculatedTag';
 
 export function DeptLeadView() {
   const { deptId } = useParams();
-  const { shrinkEntries, storeId, currentStore, markdownItemsForStore, markdownConfig } = useAppStore();
+  const { shrinkEntries, storeId, currentStore, markdownItemsForStore, markdownConfig, agenticAlerts, resolveAlert } = useAppStore();
   const [contextEntry, setContextEntry] = useState<ShrinkEntry | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const dept = deptId ? DEPT_BY_ID[deptId as DepartmentId] : undefined;
@@ -81,6 +82,7 @@ export function DeptLeadView() {
   const needsReview = [...todayShrink].filter((e) => !isCategorized(e)).sort((a, b) => entryDollars(b) - entryDollars(a));
   const schedule = SCHEDULES.filter((s) => s.department_id === (dept.id as 'meat' | 'seafood' | 'produce'));
   const yields = YIELD_TRACKS.filter((y) => y.department_id === dept.id);
+  const deptAlerts = agenticAlerts.filter((a) => ['markdown', 'pace'].includes(a.domain) && a.department_id === dept.id);
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 pb-24">
@@ -101,6 +103,8 @@ export function DeptLeadView() {
           </Button>
         </Link>
       </div>
+
+      {deptAlerts.length > 0 ? <ActionCenter alerts={deptAlerts} onResolve={resolveAlert} showDomainTag /> : null}
 
       {/* Plan vs produced vs sold vs lost */}
       {products.length > 0 ? (

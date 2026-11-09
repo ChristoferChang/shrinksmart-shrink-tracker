@@ -1,6 +1,9 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
 import { CENTER_PRODUCT_BY_ID, MARKDOWN_ITEMS, MARKDOWN_OUTCOMES, PRODUCT_BY_ID, STORES, initialMarkdownConfig, seedMarkdownEvents, seedShrinkEntries } from '../lib/catalog';
+import { seedAgenticAlerts, seedCoolers } from '../lib/agentic';
 import type {
+  AgenticAlert,
+  Cooler,
   DepartmentId,
   MarkdownAction,
   MarkdownConfigState,
@@ -59,6 +62,11 @@ interface AppStore {
   updateDeptTier: (dept: DepartmentId, pct: number, hours: number) => void;
   updateItemTier: (itemId: string, pct: number, hours: number) => void;
   toggleItemUseDefault: (itemId: string) => void;
+
+  // Agentic AI Action Center — shared across pages.
+  coolers: Cooler[];
+  agenticAlerts: AgenticAlert[];
+  resolveAlert: (id: string) => void;
 }
 
 const Ctx = createContext<AppStore | null>(null);
@@ -71,6 +79,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [markdownEvents, setMarkdownEvents] = useState<MarkdownEvent[]>(() => seedMarkdownEvents());
   const [checkedTasks, setCheckedTasks] = useState<Set<string>>(() => new Set());
   const [markdownConfig, setMarkdownConfig] = useState<MarkdownConfigState>(() => initialMarkdownConfig());
+  const [coolers, setCoolers] = useState<Cooler[]>(() => seedCoolers());
+  const [agenticAlerts, setAgenticAlerts] = useState<AgenticAlert[]>(() => seedAgenticAlerts());
 
   const value = useMemo<AppStore>(() => {
     const currentStore = STORES.find((s) => s.id === storeId) ?? STORES[0];
@@ -210,11 +220,32 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       });
     };
 
+    const resolveAlert = (id: string) => {
+      const alert = agenticAlerts.find((a) => a.id === id);
+      if (!alert || alert.resolved) return;
+      // Cold-chain alerts physically move product between coolers.
+      if (alert.domain === 'cold-chain' && alert.meta?.coolerId) {
+        const { coolerId, movedToId, movedToName } = alert.meta;
+        setCoolers((prev) => {
+          const moved = prev.find((c) => c.id === coolerId)?.valueAtRisk ?? 0;
+          return prev.map((c) => {
+            if (c.id === coolerId) return { ...c, valueAtRisk: 0, note: movedToName ? `Product moved to ${movedToName}` : 'Product moved' };
+            if (movedToId && c.id === movedToId) return { ...c, valueAtRisk: c.valueAtRisk + moved };
+            return c;
+          });
+        });
+      }
+      setAgenticAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, resolved: true } : a)));
+    };
+
     return {
       storeId,
       setStoreId,
       stores: STORES,
       currentStore,
+      coolers,
+      agenticAlerts,
+      resolveAlert,
       shrinkEntries,
       addContext,
       logCenterPull,
@@ -234,7 +265,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       updateItemTier,
       toggleItemUseDefault,
     };
-  }, [storeId, shrinkEntries, markdownItems, markdownActions, markdownEvents, checkedTasks, markdownConfig]);
+  }, [storeId, shrinkEntries, markdownItems, markdownActions, markdownEvents, checkedTasks, markdownConfig, coolers, agenticAlerts]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

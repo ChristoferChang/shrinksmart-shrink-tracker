@@ -15,6 +15,7 @@ import {
 } from '@databricks/appkit-ui/react';
 import { AlertTriangle, ArrowLeft, Store as StoreIcon, Truck } from 'lucide-react';
 import { useAppStore } from '../store/AppStore';
+import { ActionCenter } from '../components/ActionCenter';
 import { DEPT_BY_ID } from '../lib/departments';
 import {
   departmentRate,
@@ -40,7 +41,8 @@ const RANGE_OPTIONS: { key: RangeKey; label: string }[] = [
 ];
 
 export function SupplierAnalytics() {
-  const { shrinkEntries, stores } = useAppStore();
+  const { shrinkEntries, stores, agenticAlerts, resolveAlert } = useAppStore();
+  const supplierAlerts = agenticAlerts.filter((a) => a.domain === 'supplier');
   const [rangeKey, setRangeKey] = useState<RangeKey>('this-month');
   const [selected, setSelected] = useState<string | null>(null);
   const range = makeRange(rangeKey);
@@ -84,6 +86,8 @@ export function SupplierAnalytics() {
           </SelectContent>
         </Select>
       </div>
+
+      {supplierAlerts.length > 0 ? <ActionCenter alerts={supplierAlerts} onResolve={resolveAlert} /> : null}
 
       {topFlag ? (
         <div className="flex items-start gap-2.5 rounded-xl border-2 border-destructive bg-destructive/5 p-4">

@@ -27,9 +27,11 @@ import { SupplierAnalytics } from './pages/SupplierAnalytics';
 import { MarkdownTrends } from './pages/MarkdownTrends';
 import { RoiCalculator } from './pages/RoiCalculator';
 import { ColdChain } from './pages/ColdChain';
+import { ActionCenterHub } from './pages/ActionCenterHub';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
+  { to: '/action-center', label: 'AI Action Center', end: false },
   { to: '/manager', label: 'Store Manager', end: false },
   { to: '/suppliers', label: 'Suppliers', end: false },
   { to: '/markdown-trends', label: 'Markdown Trends', end: false },
@@ -149,6 +151,7 @@ const router = createBrowserRouter([
       { path: '/markdown-trends', element: <MarkdownTrends /> },
       { path: '/roi', element: <RoiCalculator /> },
       { path: '/cold-chain', element: <ColdChain /> },
+      { path: '/action-center', element: <ActionCenterHub /> },
       { path: '/manager', element: <StoreManagerView /> },
       { path: '/district', element: <DistrictView /> },
       { path: '/district/:storeId', element: <DistrictStoreDetail /> },
