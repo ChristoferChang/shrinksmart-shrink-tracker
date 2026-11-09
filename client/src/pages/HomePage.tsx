@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Card, CardContent } from '@databricks/appkit-ui/react';
-import { Beef, Croissant, Sandwich, Carrot, Fish, Store, Building2, ChevronRight, Package, Truck, Repeat, Calculator } from 'lucide-react';
+import { Beef, Croissant, Sandwich, Carrot, Fish, Store, Building2, ChevronRight, Package, Truck, Repeat, Calculator, Thermometer } from 'lucide-react';
 import { DEPARTMENTS } from '../lib/departments';
 import { useAppStore } from '../store/AppStore';
 import type { DepartmentId } from '../lib/types';
@@ -110,6 +110,18 @@ export function HomePage() {
                 <div>
                   <p className="font-semibold text-foreground">Markdown Trends</p>
                   <p className="text-xs text-muted-foreground">What's chronically marked down</p>
+                </div>
+                <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
+              </CardContent>
+            </Card>
+          </Link>
+          <Link to="/cold-chain" className="block h-full">
+            <Card className="h-full transition-colors hover:border-primary/50 hover:bg-accent/30">
+              <CardContent className="flex items-center gap-3 p-4">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Thermometer className="h-5 w-5" /></span>
+                <div>
+                  <p className="font-semibold text-foreground">Cold Chain</p>
+                  <p className="text-xs text-muted-foreground">Cooler temps &amp; spoilage alerts</p>
                 </div>
                 <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
               </CardContent>

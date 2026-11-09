@@ -78,6 +78,10 @@ export function ShrinkChatPanel() {
     ? `Scoped to ${DEPT_BY_ID[lockDept].name} · ${currentStore.name}`
     : `All departments · ${currentStore.name}`;
 
+  // ShrinkChat is grounded in shrink/markdown data — not relevant on the
+  // cold-chain IoT page, where it would also cover the resolve CTA.
+  if (location.pathname.startsWith('/cold-chain')) return null;
+
   return (
     <>
       <Button onClick={() => setOpen(true)} className="fixed bottom-5 right-5 z-40 h-14 gap-2 rounded-full px-5 shadow-lg" size="lg">
