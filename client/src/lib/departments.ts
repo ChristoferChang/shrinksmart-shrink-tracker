@@ -33,7 +33,7 @@ const DEPT_CATEGORIES: Record<DepartmentId, ShrinkCategory[]> = {
   ],
   produce: [
     { code: 'spoilage_wilt', label: 'Spoilage / wilt', type: 'execution' },
-    { code: 'trim_waste', label: 'Trim waste', type: 'execution' },
+    { code: 'trim_yield_loss', label: 'Trim / yield loss', type: 'execution' },
     { code: 'ripeness_markdown', label: 'Ripeness markdown', type: 'forecast' },
     { code: 'receiving_rejection', label: 'Receiving / quality rejection', type: 'external' },
   ],
