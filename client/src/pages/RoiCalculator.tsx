@@ -63,16 +63,16 @@ function AssumptionSlider({
   );
 }
 
-const fmtRevenue = (v: number) => `$${Math.round(v / 1_000_000_000)}B`;
+const fmtRevenue = (v: number) => `$${(v / 1_000_000_000).toFixed(1)}B`;
 const fmtPct1 = (v: number) => `${v.toFixed(1)}%`;
 const fmtPct0 = (v: number) => `${Math.round(v)}%`;
 
 export function RoiCalculator() {
   // Slider state is held in human units (dollars / percentage points).
-  const [revenue, setRevenue] = useState(60_000_000_000);
+  const [revenue, setRevenue] = useState(62_700_000_000);
   const [shrinkRate, setShrinkRate] = useState(2.0);
   const [reduction, setReduction] = useState(15);
-  const [margin, setMargin] = useState(2.0);
+  const [margin, setMargin] = useState(6.7);
 
   // Business-wide calculations.
   const totalShrink = revenue * (shrinkRate / 100);
@@ -113,7 +113,7 @@ export function RoiCalculator() {
               value={revenue}
               min={1_000_000_000}
               max={100_000_000_000}
-              step={1_000_000_000}
+              step={100_000_000}
               onChange={setRevenue}
               format={fmtRevenue}
             />
