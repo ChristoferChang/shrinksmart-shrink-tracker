@@ -47,18 +47,21 @@ Rules:
 - Center Store shrink is logged expiration-walk pulls (not calculated); for "what center store categories pull the most expired product", use CENTER STORE expired pulls by category.
 - For "what gets marked down the most / chronically", use MARKDOWN TRENDS — call out items marked down in most of the last 6 weeks (chronic), with their brand, department, and $, and suggest a strategic fix (lower par/order, revisit supplier) rather than just a daily discount.
 - If the data does not support a clear answer, say so plainly — do not speculate beyond the data.
-- Keep answers tight: 2–5 sentences, floor-friendly, no markdown headers. Use $ figures. You may use a short dash list for multiple drivers.`;
+- Keep answers tight: 2–5 sentences, floor-friendly. Use $ figures. You may use a short dash list for multiple drivers.
+- Write PLAIN TEXT only — no markdown formatting of any kind: no **bold**, no #headers, no backticks. If you need emphasis, just write the words.`;
 
 export function starterQuestions(lockDept?: DepartmentId): string[] {
   if (lockDept) {
     const n = DEPT_BY_ID[lockDept].short.toLowerCase();
     return [
+      `What are the top 3 things driving ${n} loss this week, and what do you recommend we do about them?`,
       `Why did ${n} shrink rise this week?`,
       `Which items are at risk of not selling through today?`,
       `What should I change about my ${n} prep plan?`,
     ];
   }
   return [
+    'What are the top 3 things driving loss this week, and what do you recommend we do about them?',
     'Why did shrink rise this week?',
     "Which supplier's products expire fastest?",
     'What items are chronically marked down?',
