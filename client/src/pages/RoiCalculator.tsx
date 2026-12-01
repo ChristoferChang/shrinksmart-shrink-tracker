@@ -67,24 +67,23 @@ const fmtRevenue = (v: number) => `$${(v / 1_000_000_000).toFixed(1)}B`;
 const fmtPct1 = (v: number) => `${v.toFixed(1)}%`;
 const fmtPct0 = (v: number) => `${Math.round(v)}%`;
 
-// Industry context: operating margin slipped ~0.9 pts year over year, with
-// higher shrink cited as a driver. Shrink recovery adds margin back.
+// Industry context: operating margin slipped ~0.9 pts year over year (6.9% →
+// 6.0% of sales), with higher shrink cited as a driver. The operating-margin
+// slider sets today's margin; recovered shrink lifts it back toward prior-year.
 const OP_MARGIN_PRIOR = 6.9;
-const OP_MARGIN_NOW = 6.0;
-const OP_MARGIN_GAP = OP_MARGIN_PRIOR - OP_MARGIN_NOW; // 0.9 pts
 
 export function RoiCalculator() {
   // Slider state is held in human units (dollars / percentage points).
   const [revenue, setRevenue] = useState(65_000_000_000);
   const [shrinkRate, setShrinkRate] = useState(2.0);
   const [reduction, setReduction] = useState(15);
-  const [margin, setMargin] = useState(6.0);
+  const [opMargin, setOpMargin] = useState(6.0);
 
   // Business-wide calculations.
   const totalShrink = revenue * (shrinkRate / 100);
   const savings = totalShrink * (reduction / 100);
   const shrinkAfter = totalShrink - savings;
-  const equivSales = savings / (margin / 100);
+  const equivSales = savings / (opMargin / 100);
 
   // Animated display values for a responsive feel.
   const aSavings = useAnimatedNumber(savings);
@@ -94,11 +93,16 @@ export function RoiCalculator() {
 
   const afterPct = totalShrink > 0 ? (shrinkAfter / totalShrink) * 100 : 0;
 
-  // How much operating margin the modeled savings add back (in points of sales).
+  // How much operating margin the modeled savings add back (points of sales),
+  // and how far that moves today's margin toward the prior-year level.
   const recoveredPts = revenue > 0 ? (savings / revenue) * 100 : 0;
-  const gapClosedPct = OP_MARGIN_GAP > 0 ? Math.min(100, (recoveredPts / OP_MARGIN_GAP) * 100) : 0;
+  const newMargin = opMargin + recoveredPts;
+  const gapPts = Math.max(0, OP_MARGIN_PRIOR - opMargin);
+  const gapClosedPct = gapPts > 0 ? Math.min(100, (recoveredPts / gapPts) * 100) : 100;
   const aRecovered = useAnimatedNumber(recoveredPts);
   const aGapClosed = useAnimatedNumber(gapClosedPct);
+  const aNewMargin = useAnimatedNumber(newMargin);
+  const aMarginToday = useAnimatedNumber(opMargin);
 
   return (
     <div className="mx-auto max-w-6xl space-y-5 pb-24">
@@ -123,14 +127,14 @@ export function RoiCalculator() {
               <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
                 Operating profit margin slipped about <span className="font-semibold text-foreground">0.9 points</span> year over year — from{' '}
                 <span className="font-semibold text-foreground">{fmtPct1(OP_MARGIN_PRIOR)}</span> to{' '}
-                <span className="font-semibold text-foreground">{fmtPct1(OP_MARGIN_NOW)}</span> of sales. Gross margin tightened to 25.0% from 25.3%,
+                <span className="font-semibold text-foreground">6.0%</span> of sales. Gross margin tightened to 25.0% from 25.3%,
                 with <span className="font-semibold text-foreground">higher shrink</span> named as a driver alongside higher fuel costs and faster
                 growth in lower-margin pharmacy. Of those, shrink is the lever most within the stores&apos; control.
               </p>
 
               <div className="mt-5 max-w-3xl">
                 <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                  <span>Today {fmtPct1(OP_MARGIN_NOW)}</span>
+                  <span>Today {fmtPct1(aMarginToday)}</span>
                   <span>Prior-year {fmtPct1(OP_MARGIN_PRIOR)}</span>
                 </div>
                 <div className="relative mt-1.5 h-3 w-full overflow-hidden rounded-full bg-muted">
@@ -141,8 +145,10 @@ export function RoiCalculator() {
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-foreground">
                   The <span className="font-bold text-primary">{compactMoney(aSavings)}</span> recovered by catching shrink earlier (modeled below) adds back about{' '}
-                  <span className="font-bold text-primary">{aRecovered.toFixed(2)} pts</span> of operating margin — closing{' '}
-                  <span className="font-bold text-primary">{Math.round(aGapClosed)}%</span> of that 0.9-point gap, with no new sales required.
+                  <span className="font-bold text-primary">{aRecovered.toFixed(2)} pts</span> of operating margin — lifting it from{' '}
+                  <span className="font-semibold text-foreground">{fmtPct1(aMarginToday)}</span> toward{' '}
+                  <span className="font-bold text-primary">{fmtPct1(aNewMargin)}</span> and closing{' '}
+                  <span className="font-bold text-primary">{Math.round(aGapClosed)}%</span> of the gap to the prior-year {fmtPct1(OP_MARGIN_PRIOR)}, with no new sales required.
                 </p>
                 <p className="mt-3 text-xs text-muted-foreground">
                   Source: Publix Super Markets, Inc. Form 10-Q for the quarterly period ended September 26, 2026.
@@ -192,13 +198,13 @@ export function RoiCalculator() {
               format={fmtPct0}
             />
             <AssumptionSlider
-              label="Store net profit margin"
-              hint="Used to translate savings into sales"
-              value={margin}
+              label="Operating margin"
+              hint="Operating profit as a share of sales — today's level"
+              value={opMargin}
               min={1.0}
               max={10.0}
               step={0.1}
-              onChange={setMargin}
+              onChange={setOpMargin}
               format={fmtPct1}
             />
           </CardContent>
@@ -266,7 +272,7 @@ export function RoiCalculator() {
           </Card>
 
           <p className="px-1 text-xs text-muted-foreground">
-            Illustrative model for planning. Savings = total revenue × shrink rate × reduction. Equivalent sales = savings ÷ net margin.
+            Illustrative model for planning. Savings = total revenue × shrink rate × reduction. Equivalent sales = savings ÷ operating margin.
           </p>
         </div>
       </div>
