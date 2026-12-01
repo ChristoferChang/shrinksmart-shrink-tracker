@@ -198,7 +198,7 @@ export function RoiCalculator() {
               format={fmtPct0}
             />
             <AssumptionSlider
-              label="Operating margin"
+              label="Operating profit margin"
               hint="Operating profit as a share of sales — today's level"
               value={opMargin}
               min={1.0}
@@ -220,7 +220,7 @@ export function RoiCalculator() {
                 {compactMoney(aSavings)}
               </p>
               <p className="mt-3 text-sm text-muted-foreground">
-                A {fmtPct0(reduction)} reduction on {compactMoney(aTotalShrink)} of annual shrink — recovered straight to the bottom line.
+                A {fmtPct0(reduction)} reduction on {compactMoney(aTotalShrink)} of annual shrink — recovered straight to operating profit.
               </p>
             </CardContent>
           </Card>
