@@ -111,6 +111,48 @@ export function RoiCalculator() {
         </p>
       </div>
 
+      {/* ---- Closing the operating-margin gap --------------------------- */}
+      <Card className="shadow-sm">
+        <CardContent className="p-6">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Target className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-base font-semibold text-foreground">Closing the operating-margin gap</h3>
+              <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
+                Operating profit margin slipped about <span className="font-semibold text-foreground">0.9 points</span> year over year — from{' '}
+                <span className="font-semibold text-foreground">{fmtPct1(OP_MARGIN_PRIOR)}</span> to{' '}
+                <span className="font-semibold text-foreground">{fmtPct1(OP_MARGIN_NOW)}</span> of sales. Gross margin tightened to 25.0% from 25.3%,
+                with <span className="font-semibold text-foreground">higher shrink</span> named as a driver alongside higher fuel costs and faster
+                growth in lower-margin pharmacy. Of those, shrink is the lever most within the stores&apos; control.
+              </p>
+
+              <div className="mt-5 max-w-3xl">
+                <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+                  <span>Today {fmtPct1(OP_MARGIN_NOW)}</span>
+                  <span>Prior-year {fmtPct1(OP_MARGIN_PRIOR)}</span>
+                </div>
+                <div className="relative mt-1.5 h-3 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-500 ease-out"
+                    style={{ width: `${aGapClosed}%` }}
+                  />
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-foreground">
+                  The <span className="font-bold text-primary">{compactMoney(aSavings)}</span> recovered by catching shrink earlier (modeled below) adds back about{' '}
+                  <span className="font-bold text-primary">{aRecovered.toFixed(2)} pts</span> of operating margin — closing{' '}
+                  <span className="font-bold text-primary">{Math.round(aGapClosed)}%</span> of that 0.9-point gap, with no new sales required.
+                </p>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Source: Publix Super Markets, Inc. Form 10-Q for the quarterly period ended September 26, 2026.
+                </p>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-5 lg:grid-cols-2">
         {/* ---- Assumptions ---------------------------------------------- */}
         <Card className="shadow-sm">
@@ -228,48 +270,6 @@ export function RoiCalculator() {
           </p>
         </div>
       </div>
-
-      {/* ---- Closing the operating-margin gap --------------------------- */}
-      <Card className="shadow-sm">
-        <CardContent className="p-6">
-          <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Target className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-base font-semibold text-foreground">Closing the operating-margin gap</h3>
-              <p className="mt-1 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-                Operating profit margin slipped about <span className="font-semibold text-foreground">0.9 points</span> year over year — from{' '}
-                <span className="font-semibold text-foreground">{fmtPct1(OP_MARGIN_PRIOR)}</span> to{' '}
-                <span className="font-semibold text-foreground">{fmtPct1(OP_MARGIN_NOW)}</span> of sales. Gross margin tightened to 25.0% from 25.3%,
-                with <span className="font-semibold text-foreground">higher shrink</span> named as a driver alongside higher fuel costs and faster
-                growth in lower-margin pharmacy. Of those, shrink is the lever most within the stores&apos; control.
-              </p>
-
-              <div className="mt-5 max-w-3xl">
-                <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-                  <span>Today {fmtPct1(OP_MARGIN_NOW)}</span>
-                  <span>Prior-year {fmtPct1(OP_MARGIN_PRIOR)}</span>
-                </div>
-                <div className="relative mt-1.5 h-3 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className="absolute inset-y-0 left-0 rounded-full bg-primary transition-[width] duration-500 ease-out"
-                    style={{ width: `${aGapClosed}%` }}
-                  />
-                </div>
-                <p className="mt-3 text-sm leading-relaxed text-foreground">
-                  The <span className="font-bold text-primary">{compactMoney(aSavings)}</span> recovered above adds back about{' '}
-                  <span className="font-bold text-primary">{aRecovered.toFixed(2)} pts</span> of operating margin — closing{' '}
-                  <span className="font-bold text-primary">{Math.round(aGapClosed)}%</span> of that 0.9-point gap, with no new sales required.
-                </p>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Source: Publix Super Markets, Inc. Form 10-Q for the quarterly period ended September 26, 2026.
-                </p>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }
