@@ -75,10 +75,10 @@ const OP_MARGIN_GAP = OP_MARGIN_PRIOR - OP_MARGIN_NOW; // 0.9 pts
 
 export function RoiCalculator() {
   // Slider state is held in human units (dollars / percentage points).
-  const [revenue, setRevenue] = useState(62_700_000_000);
+  const [revenue, setRevenue] = useState(65_000_000_000);
   const [shrinkRate, setShrinkRate] = useState(2.0);
   const [reduction, setReduction] = useState(15);
-  const [margin, setMargin] = useState(6.7);
+  const [margin, setMargin] = useState(6.0);
 
   // Business-wide calculations.
   const totalShrink = revenue * (shrinkRate / 100);
