@@ -202,7 +202,7 @@ export function buildContext(a: ChatContextArgs): string {
 
 // The serving endpoint's schema only accepts user/assistant roles, so the
 // system instructions + scoped data context ride along on the latest user
-// turn. Prior turns are sent as plain Q/A so Claude keeps conversation state.
+// turn. Prior turns are sent as plain Q/A so the model keeps conversation state.
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;

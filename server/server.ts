@@ -3,7 +3,7 @@ import { createApp, server, serving } from '@databricks/appkit';
 createApp({
   plugins: [
     server(),
-    // ShrinkChat routes requests to a Claude endpoint on-behalf-of the
+    // ShrinkChat routes requests to an LLM serving endpoint on-behalf-of the
     // signed-in user. The alias `llm` is exposed at /api/serving/llm/*.
     serving({
       endpoints: {
