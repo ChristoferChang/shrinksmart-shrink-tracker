@@ -28,9 +28,11 @@ import { MarkdownTrends } from './pages/MarkdownTrends';
 import { RoiCalculator } from './pages/RoiCalculator';
 import { ColdChain } from './pages/ColdChain';
 import { ActionCenterHub } from './pages/ActionCenterHub';
+import { DepartmentsPage } from './pages/DepartmentsPage';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
+  { to: '/departments', label: 'Departments', end: false },
   { to: '/action-center', label: 'AI Action Center', end: false },
   { to: '/manager', label: 'Store Manager', end: false },
   { to: '/suppliers', label: 'Suppliers', end: false },
@@ -147,6 +149,7 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { path: '/', element: <HomePage /> },
+      { path: '/departments', element: <DepartmentsPage /> },
       { path: '/dept/:deptId', element: <DeptLeadView /> },
       { path: '/center', element: <CenterStoreView /> },
       { path: '/suppliers', element: <SupplierAnalytics /> },
