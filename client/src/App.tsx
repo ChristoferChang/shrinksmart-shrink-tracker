@@ -29,16 +29,15 @@ import { RoiCalculator } from './pages/RoiCalculator';
 import { ColdChain } from './pages/ColdChain';
 import { ActionCenterHub } from './pages/ActionCenterHub';
 import { DepartmentsPage } from './pages/DepartmentsPage';
+import { LeadershipPage } from './pages/LeadershipPage';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/departments', label: 'Departments', end: false },
   { to: '/action-center', label: 'AI Action Center', end: false },
-  { to: '/manager', label: 'Store Manager', end: false },
-  { to: '/suppliers', label: 'Suppliers', end: false },
+  { to: '/leadership', label: 'Leadership', end: false },
   { to: '/markdown-trends', label: 'Markdown Trends', end: false },
   { to: '/cold-chain', label: 'Cold Chain', end: false },
-  { to: '/district', label: 'District', end: false },
   { to: '/settings', label: 'Markdown Settings', end: false },
   { to: '/roi', label: 'ROI Calculator', end: false },
 ];
@@ -157,6 +156,7 @@ const router = createBrowserRouter([
       { path: '/roi', element: <RoiCalculator /> },
       { path: '/cold-chain', element: <ColdChain /> },
       { path: '/action-center', element: <ActionCenterHub /> },
+      { path: '/leadership', element: <LeadershipPage /> },
       { path: '/manager', element: <StoreManagerView /> },
       { path: '/district', element: <DistrictView /> },
       { path: '/district/:storeId', element: <DistrictStoreDetail /> },
