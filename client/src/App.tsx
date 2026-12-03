@@ -33,8 +33,8 @@ import { LeadershipPage } from './pages/LeadershipPage';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
-  { to: '/departments', label: 'Departments', end: false },
   { to: '/action-center', label: 'AI Action Center', end: false },
+  { to: '/departments', label: 'Departments', end: false },
   { to: '/leadership', label: 'Leadership', end: false },
   { to: '/markdown-trends', label: 'Markdown Trends', end: false },
   { to: '/cold-chain', label: 'Cold Chain', end: false },
