@@ -278,7 +278,7 @@ export const PRODUCT_BY_ID: Record<string, Product> = Object.fromEntries(PRODUCT
 // ---- Fresh department supplier catalog (meat / seafood / produce) ------
 // Items carry supplier + a comparable product_group. Note the two competing
 // "Shredded Lettuce" suppliers in produce and two salmon suppliers in seafood.
-interface FreshItem {
+export interface FreshItem {
   name: string;
   unit_cost: number;
   supplier_id: string;

@@ -5,5 +5,9 @@ env:
   # no raw provider key is needed and nothing leaves Databricks' network.
   - name: DATABRICKS_SERVING_ENDPOINT_NAME
     value: 'databricks-claude-sonnet-4-5'
+  # SQL warehouse backing the analytics plugin (config/queries/*.sql against
+  # pub_demos.shrinksmart). Bound to the app's `sql-warehouse` resource.
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
 health_check:
   path: /health

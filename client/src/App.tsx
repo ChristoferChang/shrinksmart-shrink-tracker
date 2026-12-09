@@ -2,6 +2,11 @@ import { createBrowserRouter, RouterProvider, NavLink, Outlet } from 'react-rout
 import { useState } from 'react';
 import {
   Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
   Select,
   SelectContent,
   SelectItem,
@@ -11,10 +16,12 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
+  Spinner,
   useIsMobile,
 } from '@databricks/appkit-ui/react';
 import { Leaf, Menu } from 'lucide-react';
 import { AppStoreProvider, useAppStore } from './store/AppStore';
+import { useDeltaData } from './store/DeltaData';
 import { ShrinkChatPanel } from './components/ShrinkChatPanel';
 import { HomePage } from './pages/HomePage';
 import { DeptLeadView } from './pages/DeptLeadView';
@@ -44,7 +51,9 @@ const NAV = [
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-    isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+    isActive
+      ? 'bg-primary text-primary-foreground shadow-sm'
+      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
   }`;
 
 const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -97,31 +106,33 @@ function Layout() {
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Open navigation</span>
               </Button>
-            <SheetContent side="left">
-              <SheetHeader>
-                <SheetTitle>ShrinkSmart</SheetTitle>
-              </SheetHeader>
-              <div className="space-y-4 px-4">
-                <nav className="flex flex-col gap-1">
-                  {NAV.map((n) => (
-                    <NavLink
-                      key={n.to}
-                      to={n.to}
-                      end={n.end}
-                      className={mobileNavLinkClass}
-                      onClick={() => setMobileNavOpen(false)}
-                    >
-                      {n.label}
-                    </NavLink>
-                  ))}
-                </nav>
-                <div>
-                  <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Active store</p>
-                  <StorePicker className="w-full" />
+              <SheetContent side="left">
+                <SheetHeader>
+                  <SheetTitle>ShrinkSmart</SheetTitle>
+                </SheetHeader>
+                <div className="space-y-4 px-4">
+                  <nav className="flex flex-col gap-1">
+                    {NAV.map((n) => (
+                      <NavLink
+                        key={n.to}
+                        to={n.to}
+                        end={n.end}
+                        className={mobileNavLinkClass}
+                        onClick={() => setMobileNavOpen(false)}
+                      >
+                        {n.label}
+                      </NavLink>
+                    ))}
+                  </nav>
+                  <div>
+                    <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      Active store
+                    </p>
+                    <StorePicker className="w-full" />
+                  </div>
                 </div>
-              </div>
-            </SheetContent>
-          </Sheet>
+              </SheetContent>
+            </Sheet>
           </div>
         </div>
 
@@ -166,10 +177,54 @@ const router = createBrowserRouter([
   },
 ]);
 
-export default function App() {
+// Loads all data from the pub_demos.shrinksmart Delta tables before rendering
+// the app. The store was built around synchronous data, so we gate the whole
+// tree on the analytics queries resolving rather than threading loading
+// states through every page.
+function DeltaGate() {
+  const { data, loading, error } = useDeltaData();
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background">
+        <Spinner className="h-8 w-8" />
+        <div className="text-center">
+          <p className="text-sm font-medium text-foreground">Loading store data</p>
+          <p className="text-xs text-muted-foreground">Querying pub_demos.shrinksmart Delta tables…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+        <Card className="max-w-lg">
+          <CardHeader>
+            <CardTitle>Couldn&apos;t load store data</CardTitle>
+            <CardDescription>
+              The pub_demos.shrinksmart Delta tables could not be queried. Verify the SQL warehouse is running and the
+              app has SELECT access, then retry.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="mb-4 rounded-md bg-muted p-3 font-mono text-xs text-muted-foreground">
+              {error ?? 'Unknown error'}
+            </p>
+            <Button onClick={() => window.location.reload()}>Retry</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <AppStoreProvider>
+    <AppStoreProvider initial={data}>
       <RouterProvider router={router} />
     </AppStoreProvider>
   );
+}
+
+export default function App() {
+  return <DeltaGate />;
 }

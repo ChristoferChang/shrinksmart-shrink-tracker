@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
-import { CENTER_PRODUCT_BY_ID, MARKDOWN_ITEMS, MARKDOWN_OUTCOMES, PRODUCT_BY_ID, STORES, initialMarkdownConfig, seedMarkdownEvents, seedShrinkEntries } from '../lib/catalog';
-import { seedAgenticAlerts, seedCoolers } from '../lib/agentic';
+import { CENTER_PRODUCT_BY_ID, PRODUCT_BY_ID } from '../lib/catalog';
+import type { AppInitialData } from './DeltaData';
 import type {
   AgenticAlert,
   Cooler,
@@ -71,25 +71,45 @@ interface AppStore {
 
 const Ctx = createContext<AppStore | null>(null);
 
-export function AppStoreProvider({ children }: { children: ReactNode }) {
-  const [storeId, setStoreId] = useState<string>(STORES[0].id);
-  const [shrinkEntries, setShrinkEntries] = useState<ShrinkEntry[]>(() => seedShrinkEntries());
-  const [markdownItems, setMarkdownItems] = useState<MarkdownItem[]>(() => MARKDOWN_ITEMS.map((m) => ({ ...m })));
+// Data comes from pub_demos.shrinksmart Delta tables via useDeltaData()
+// (store/DeltaData.ts), which gates rendering until every query resolves.
+export function AppStoreProvider({ children, initial }: { children: ReactNode; initial: AppInitialData }) {
+  const {
+    stores,
+    shrinkEntries,
+    markdownItems,
+    markdownEvents,
+    markdownConfig,
+    markdownOutcomes,
+    coolers,
+    agenticAlerts,
+  } = initial;
+  const [storeId, setStoreId] = useState<string>(
+    () => stores.find((s) => s.id === 'store-1288')?.id ?? stores[0]?.id ?? 'store-1288'
+  );
+  const [shrinkEntriesState, setShrinkEntries] = useState<ShrinkEntry[]>(shrinkEntries);
+  const [markdownItemsState, setMarkdownItems] = useState<MarkdownItem[]>(markdownItems.map((m) => ({ ...m })));
   const [markdownActions, setMarkdownActions] = useState<MarkdownAction[]>([]);
-  const [markdownEvents, setMarkdownEvents] = useState<MarkdownEvent[]>(() => seedMarkdownEvents());
+  const [markdownEventsState, setMarkdownEvents] = useState<MarkdownEvent[]>(markdownEvents);
   const [checkedTasks, setCheckedTasks] = useState<Set<string>>(() => new Set());
-  const [markdownConfig, setMarkdownConfig] = useState<MarkdownConfigState>(() => initialMarkdownConfig());
-  const [coolers, setCoolers] = useState<Cooler[]>(() => seedCoolers());
-  const [agenticAlerts, setAgenticAlerts] = useState<AgenticAlert[]>(() => seedAgenticAlerts());
+  const [markdownConfigState, setMarkdownConfig] = useState<MarkdownConfigState>(markdownConfig);
+  const [coolersState, setCoolers] = useState<Cooler[]>(coolers);
+  const [agenticAlertsState, setAgenticAlerts] = useState<AgenticAlert[]>(agenticAlerts);
 
   const value = useMemo<AppStore>(() => {
-    const currentStore = STORES.find((s) => s.id === storeId) ?? STORES[0];
+    const currentStore = stores.find((s) => s.id === storeId) ?? stores[0];
 
     const addContext = (entryId: string, ctx: ShrinkContext) => {
       setShrinkEntries((prev) =>
         prev.map((e) =>
           e.id === entryId
-            ? { ...e, shrink_category: ctx.shrink_category, reason_code: ctx.shrink_category, notes: ctx.notes ?? e.notes, photo: ctx.photo ?? e.photo }
+            ? {
+                ...e,
+                shrink_category: ctx.shrink_category,
+                reason_code: ctx.shrink_category,
+                notes: ctx.notes ?? e.notes,
+                photo: ctx.photo ?? e.photo,
+              }
             : e
         )
       );
@@ -128,11 +148,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
 
     const markDown = (itemId: string, pct: number) => {
-      const item = markdownItems.find((m) => m.id === itemId);
+      const item = markdownItemsState.find((m) => m.id === itemId);
       const ts = new Date().toISOString();
       setMarkdownActions((prev) => [
         ...prev.filter((a) => a.markdown_item_id !== itemId),
-        { markdown_item_id: itemId, markdown_pct_applied: pct, qty_at_markdown: item?.qty_remaining ?? 0, timestamp: ts },
+        {
+          markdown_item_id: itemId,
+          markdown_pct_applied: pct,
+          qty_at_markdown: item?.qty_remaining ?? 0,
+          timestamp: ts,
+        },
       ]);
       // Also record it in the markdown-trends ledger.
       if (item) {
@@ -162,7 +187,9 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
 
     const recordSale = (itemId: string, n = 1) => {
-      setMarkdownItems((prev) => prev.map((m) => (m.id === itemId ? { ...m, qty_remaining: Math.max(0, m.qty_remaining - n) } : m)));
+      setMarkdownItems((prev) =>
+        prev.map((m) => (m.id === itemId ? { ...m, qty_remaining: Math.max(0, m.qty_remaining - n) } : m))
+      );
     };
 
     const toggleTask = (id: string) => {
@@ -211,9 +238,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       setMarkdownConfig((prev) => {
         const existing = prev.itemOverrides[itemId];
         if (existing) {
-          return { ...prev, itemOverrides: { ...prev.itemOverrides, [itemId]: { ...existing, useDefault: !existing.useDefault } } };
+          return {
+            ...prev,
+            itemOverrides: { ...prev.itemOverrides, [itemId]: { ...existing, useDefault: !existing.useDefault } },
+          };
         }
-        const item = MARKDOWN_ITEMS.find((m) => m.id === itemId);
+        const item = markdownItemsState.find((m) => m.id === itemId);
         if (!item) return prev;
         const base = (prev.departmentDefaults[item.department_id] ?? []).map((t) => ({ ...t, last_updated: stamp() }));
         return { ...prev, itemOverrides: { ...prev.itemOverrides, [itemId]: { useDefault: false, tiers: base } } };
@@ -221,7 +251,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     };
 
     const resolveAlert = (id: string) => {
-      const alert = agenticAlerts.find((a) => a.id === id);
+      const alert = agenticAlertsState.find((a) => a.id === id);
       if (!alert || alert.resolved) return;
       // Cold-chain alerts physically move product between coolers.
       if (alert.domain === 'cold-chain' && alert.meta?.coolerId) {
@@ -230,7 +260,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           const moved = prev.find((c) => c.store_id === alert.store_id && c.id === coolerId)?.valueAtRisk ?? 0;
           return prev.map((c) => {
             if (c.store_id !== alert.store_id) return c;
-            if (c.id === coolerId) return { ...c, valueAtRisk: 0, note: movedToName ? `Product moved to ${movedToName}` : 'Product moved' };
+            if (c.id === coolerId)
+              return { ...c, valueAtRisk: 0, note: movedToName ? `Product moved to ${movedToName}` : 'Product moved' };
             if (movedToId && c.id === movedToId) return { ...c, valueAtRisk: c.valueAtRisk + moved };
             return c;
           });
@@ -242,31 +273,43 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     return {
       storeId,
       setStoreId,
-      stores: STORES,
+      stores,
       currentStore,
-      coolers,
-      agenticAlerts,
+      coolers: coolersState,
+      agenticAlerts: agenticAlertsState,
       resolveAlert,
-      shrinkEntries,
+      shrinkEntries: shrinkEntriesState,
       addContext,
       logCenterPull,
-      markdownItems,
+      markdownItems: markdownItemsState,
       markdownActions,
-      markdownEvents,
+      markdownEvents: markdownEventsState,
       markDown,
       recordSale,
       markdownTakenFor: (itemId: string) => markdownActions.find((a) => a.markdown_item_id === itemId),
       checkedTasks,
       toggleTask,
       markdownItemsForStore: (dept?: DepartmentId) =>
-        markdownItems.filter((m) => m.store_id === storeId && (!dept || m.department_id === dept)),
-      markdownConfig,
-      markdownOutcomes: MARKDOWN_OUTCOMES,
+        markdownItemsState.filter((m) => m.store_id === storeId && (!dept || m.department_id === dept)),
+      markdownConfig: markdownConfigState,
+      markdownOutcomes,
       updateDeptTier,
       updateItemTier,
       toggleItemUseDefault,
     };
-  }, [storeId, shrinkEntries, markdownItems, markdownActions, markdownEvents, checkedTasks, markdownConfig, coolers, agenticAlerts]);
+  }, [
+    storeId,
+    stores,
+    markdownOutcomes,
+    shrinkEntriesState,
+    markdownItemsState,
+    markdownActions,
+    markdownEventsState,
+    checkedTasks,
+    markdownConfigState,
+    coolersState,
+    agenticAlertsState,
+  ]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -1,0 +1,37 @@
+bundle:
+  name: shrink-smart
+
+variables:
+  sql_warehouse_id:
+    description: SQL Warehouse ID backing the ShrinkSmart analytics queries
+
+resources:
+  apps:
+    app:
+      name: 'shrink-smart'
+      description: 'ShrinkSmart shrink tracker — Publix grocery demo, backed by pub_demos.shrinksmart Delta tables'
+      source_code_path: ./
+
+      # Start the app automatically on deploy.
+      lifecycle:
+        started: true
+      # ShrinkChat calls the model-serving endpoint on behalf of the signed-in
+      # user; analytics queries run as the app service principal.
+      user_api_scopes:
+        - model-serving
+
+      # The resources which this app has access to.
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.sql_warehouse_id}
+            permission: CAN_USE
+
+targets:
+  default:
+    default: true
+    workspace:
+      host: https://adb-7405615395376229.9.azuredatabricks.net
+
+    variables:
+      sql_warehouse_id: 24a15c298c29ec0c
