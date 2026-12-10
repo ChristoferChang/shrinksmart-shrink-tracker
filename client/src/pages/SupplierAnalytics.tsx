@@ -186,7 +186,7 @@ function SupplierDrill({ supplierId, entries, ranked, onClose }: { supplierId: s
   const skus = supplierSkuBreakdown(entries, supplierId);
   const trend = useMemo(() => weeklySupplierTrend(shrinkEntries, supplierId), [shrinkEntries, supplierId]);
   if (!sup) return null;
-  const storeName = (id: string) => stores.find((s) => s.id === id)?.name.replace('Publix ', '') ?? id;
+  const storeName = (id: string) => stores.find((s) => s.id === id)?.name.replace(/^Store #/, '#') ?? id;
 
   return (
     <Card className="shadow-sm">

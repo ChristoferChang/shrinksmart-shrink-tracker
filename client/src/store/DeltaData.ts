@@ -1,6 +1,6 @@
 // Delta-backed data loading for ShrinkSmart.
 //
-// Runs every AppKit analytics query (config/queries/*.sql → pub_demos.shrinksmart
+// Runs every AppKit analytics query (config/queries/*.sql → cchang_demo.shrinksmart
 // Delta tables) and produces the initial state the AppStore needs. While
 // loading, App renders a gating screen; on error it renders a retry card.
 // hydrateCatalog() runs once the data is complete so every module-level

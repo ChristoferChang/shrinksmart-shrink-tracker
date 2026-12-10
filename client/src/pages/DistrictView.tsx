@@ -37,7 +37,7 @@ const RANGE_OPTIONS: { key: RangeKey; label: string }[] = [
   { key: 'this-month', label: 'This month (28d)' },
 ];
 
-const shortName = (name: string) => name.replace('Publix ', '');
+const shortName = (name: string) => name.replace(/^Store #/, '#');
 
 export function DistrictView() {
   const { shrinkEntries, stores } = useAppStore();

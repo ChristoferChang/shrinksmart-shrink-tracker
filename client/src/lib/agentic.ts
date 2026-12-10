@@ -66,7 +66,7 @@ export function seedCoolers(): Cooler[] {
 // ---- Agentic alerts across every domain, per store --------------------
 export function seedAgenticAlerts(): AgenticAlert[] {
   return [
-    // ===== Publix #1288 · Lakeland =====
+    // ===== Store #1288 · Lakeland =====
     {
       id: 'ac-1288-coldchain-meat4',
       store_id: 'store-1288',
@@ -189,7 +189,7 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       linkTo: '/markdown-trends',
     },
 
-    // ===== Publix #0642 · Tampa =====
+    // ===== Store #0642 · Tampa =====
     {
       id: 'ac-0642-coldchain-frozen2',
       store_id: 'store-0642',
@@ -269,7 +269,7 @@ export function seedAgenticAlerts(): AgenticAlert[] {
       linkTo: '/manager',
     },
 
-    // ===== Publix #1455 · Orlando (quieter) =====
+    // ===== Store #1455 · Orlando (quieter) =====
     {
       id: 'ac-1455-coldchain-backdairy',
       store_id: 'store-1455',

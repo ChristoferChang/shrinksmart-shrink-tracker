@@ -1,7 +1,7 @@
 // In-place hydration of the catalog module from Delta-loaded rows.
 //
 // catalog.ts historically bundled static reference data + seeded history. The
-// app now loads that data from pub_demos.shrinksmart Delta tables via AppKit
+// app now loads that data from cchang_demo.shrinksmart Delta tables via AppKit
 // analytics queries (see store/DeltaData.ts). Rather than threading data
 // through every consumer (prep, pace, rollup, pages), this module swaps the
 // contents of the exported arrays/maps in place before the app renders, so

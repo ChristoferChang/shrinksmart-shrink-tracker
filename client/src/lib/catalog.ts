@@ -55,9 +55,9 @@ function attachSupplier<T extends SupplierAttribution>(x: T): T {
 }
 
 export const STORES: Store[] = [
-  { id: 'store-1288', name: 'Publix #1288', city: 'Lakeland, FL' },
-  { id: 'store-0642', name: 'Publix #0642', city: 'Tampa, FL' },
-  { id: 'store-1455', name: 'Publix #1455', city: 'Orlando, FL' },
+  { id: 'store-1288', name: 'Store #1288', city: 'Lakeland, FL' },
+  { id: 'store-0642', name: 'Store #0642', city: 'Tampa, FL' },
+  { id: 'store-1455', name: 'Store #1455', city: 'Orlando, FL' },
 ];
 export const PRIMARY_STORE = 'store-1288';
 

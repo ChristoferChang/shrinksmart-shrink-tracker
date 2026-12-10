@@ -3,7 +3,7 @@ import { analytics, createApp, server, serving } from '@databricks/appkit';
 createApp({
   plugins: [
     server(),
-    // Analytics queries against the pub_demos.shrinksmart Delta tables run
+    // Analytics queries against the cchang_demo.shrinksmart Delta tables run
     // through the SQL warehouse bound as the app's `sql-warehouse` resource.
     analytics({}),
     // ShrinkChat routes requests to an LLM serving endpoint on-behalf-of the

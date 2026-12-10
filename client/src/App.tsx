@@ -177,7 +177,7 @@ const router = createBrowserRouter([
   },
 ]);
 
-// Loads all data from the pub_demos.shrinksmart Delta tables before rendering
+// Loads all data from the cchang_demo.shrinksmart Delta tables before rendering
 // the app. The store was built around synchronous data, so we gate the whole
 // tree on the analytics queries resolving rather than threading loading
 // states through every page.
@@ -190,7 +190,7 @@ function DeltaGate() {
         <Spinner className="h-8 w-8" />
         <div className="text-center">
           <p className="text-sm font-medium text-foreground">Loading store data</p>
-          <p className="text-xs text-muted-foreground">Querying pub_demos.shrinksmart Delta tables…</p>
+          <p className="text-xs text-muted-foreground">Querying cchang_demo.shrinksmart Delta tables…</p>
         </div>
       </div>
     );
@@ -203,7 +203,7 @@ function DeltaGate() {
           <CardHeader>
             <CardTitle>Couldn&apos;t load store data</CardTitle>
             <CardDescription>
-              The pub_demos.shrinksmart Delta tables could not be queried. Verify the SQL warehouse is running and the
+              The cchang_demo.shrinksmart Delta tables could not be queried. Verify the SQL warehouse is running and the
               app has SELECT access, then retry.
             </CardDescription>
           </CardHeader>

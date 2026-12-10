@@ -71,7 +71,7 @@ interface AppStore {
 
 const Ctx = createContext<AppStore | null>(null);
 
-// Data comes from pub_demos.shrinksmart Delta tables via useDeltaData()
+// Data comes from cchang_demo.shrinksmart Delta tables via useDeltaData()
 // (store/DeltaData.ts), which gates rendering until every query resolves.
 export function AppStoreProvider({ children, initial }: { children: ReactNode; initial: AppInitialData }) {
   const {

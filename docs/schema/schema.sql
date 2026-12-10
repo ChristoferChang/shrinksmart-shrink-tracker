@@ -1,5 +1,5 @@
 -- ShrinkSmart — required Delta table schema
--- Target: <catalog>.<schema> in the customer workspace (reference impl: pub_demos.shrinksmart)
+-- Target: <catalog>.<schema> in the customer workspace (reference impl: cchang_demo.shrinksmart)
 -- Generated from the ShrinkSmart app data contract. Field names and types are
 -- load-bearing: the app queries these tables by name via AppKit analytics.
 

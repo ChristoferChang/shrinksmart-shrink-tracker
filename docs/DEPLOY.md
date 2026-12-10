@@ -2,7 +2,7 @@
 
 ShrinkSmart is a standard AppKit app with no environment-specific state: point it
 at your catalog/schema, deploy, and every screen reads your data. The reference
-deployment (`pub_demos.shrinksmart` on our demo workspace) exists only to show
+deployment (`cchang_demo.shrinksmart` on our demo workspace) exists only to show
 the app running end-to-end with synthetic data.
 
 ## Prerequisites
@@ -21,8 +21,8 @@ the app running end-to-end with synthetic data.
 Run [`schema/schema.sql`](./schema.sql), substituting your target:
 
 ```sql
--- e.g. with catalog `publix` and schema `shrink`:
-CREATE TABLE IF NOT EXISTS publix.shrink.shrink_events ( ... );
+-- e.g. with catalog `grocery_demo` and schema `shrink`:
+CREATE TABLE IF NOT EXISTS grocery_demo.shrink.shrink_events ( ... );
 ```
 
 - `schema/README.md` is the data contract — column names and types are
@@ -48,7 +48,7 @@ export const TARGET_SCHEMA = 'your_catalog.your_schema';
 
 No SQL files need editing. Commit the change in your fork/copy of the repo.
 
-> Note: the `-- @param target_schema STRING = pub_demos.shrinksmart` sample
+> Note: the `-- @param target_schema STRING = cchang_demo.shrinksmart` sample
 > values in `config/queries/*.sql` only steer build-time type generation and
 > can stay as-is — if they don't resolve in your workspace, types degrade
 > gracefully and the build still succeeds (runtime binding uses your

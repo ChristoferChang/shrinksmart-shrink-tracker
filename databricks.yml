@@ -9,7 +9,7 @@ resources:
   apps:
     app:
       name: 'shrink-smart'
-      description: 'ShrinkSmart shrink tracker — Publix grocery demo, backed by pub_demos.shrinksmart Delta tables'
+      description: 'ShrinkSmart shrink tracker — grocery demo, backed by cchang_demo.shrinksmart Delta tables'
       source_code_path: ./
 
       # Start the app automatically on deploy.

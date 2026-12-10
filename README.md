@@ -4,7 +4,7 @@ Shrink tracker demo for grocery retail, built on [AppKit](https://developers.dat
 
 **Data:** every screen reads from Delta tables via the AppKit analytics plugin —
 no compiled-in demo data at runtime. The reference deployment uses
-`pub_demos.shrinksmart` on our demo workspace with synthetic data.
+`cchang_demo.shrinksmart` on our demo workspace with synthetic data.
 
 ## Deploying with your own data
 
@@ -257,7 +257,7 @@ Create these tables in your `TARGET_SCHEMA` (DDL in [`docs/schema/schema.sql`](.
 ```json
 {
  "id": "store-1288",
- "name": "Publix #1288",
+ "name": "Store #1288",
  "city": "Lakeland, FL"
 }
 ```

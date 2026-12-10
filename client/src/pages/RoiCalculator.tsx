@@ -151,7 +151,7 @@ export function RoiCalculator() {
                   <span className="font-bold text-primary">{Math.round(aGapClosed)}%</span> of the gap to the prior-year {fmtPct1(OP_MARGIN_PRIOR)}, with no new sales required.
                 </p>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Source: Publix Super Markets, Inc. Form 10-Q for the quarterly period ended September 26, 2026.
+                  Illustrative figures — replace with your company’s actual revenue and operating margin.
                 </p>
               </div>
             </div>

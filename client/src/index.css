@@ -1,8 +1,8 @@
 @import "@databricks/appkit-ui/styles.css";
 
 /*
- * ShrinkSmart — Publix-appropriate palette: clean white surfaces with a
- * fresh Publix green as the brand/primary accent. Semantic tokens
+ * ShrinkSmart palette: clean white surfaces with a
+ * fresh green as the brand/primary accent. Semantic tokens
  * (success / warning / destructive) are tuned to read clearly on the floor.
  */
 :root {
@@ -16,7 +16,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.02 155);
 
-  /* Publix green */
+  /* brand green */
   --primary: oklch(0.52 0.13 152);
   --primary-foreground: oklch(0.99 0.01 150);
 

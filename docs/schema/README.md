@@ -6,7 +6,7 @@ the contract your data engineers can implement against: stand the tables up with
 with your production feeds, and the app — and any Genie space pointed at the same
 schema — works unchanged.
 
-**Reference implementation:** `pub_demos.shrinksmart` on our demo workspace,
+**Reference implementation:** `cchang_demo.shrinksmart` on our demo workspace,
 populated with synthetic data that mirrors this contract.
 
 ## How the app uses the data
