@@ -2,10 +2,24 @@
 
 Shrink tracker demo for grocery retail, built on [AppKit](https://developers.databricks.com/docs/appkit/v0/): React, TypeScript, Tailwind CSS, and an on-behalf-of LLM chat panel.
 
-**Data:** every screen reads from the `pub_demos.shrinksmart` Delta tables via the
-AppKit analytics plugin — no compiled-in demo data at runtime. See
-[`docs/schema/`](./docs/schema/) for the data contract (DDL + dictionary) to
-stand the same tables up in another workspace.
+**Data:** every screen reads from Delta tables via the AppKit analytics plugin —
+no compiled-in demo data at runtime. The reference deployment uses
+`pub_demos.shrinksmart` on our demo workspace with synthetic data.
+
+## Deploying with your own data
+
+Three values connect the app to your warehouse, catalog, and schema — see
+[`docs/DEPLOY.md`](./docs/DEPLOY.md) for the full walkthrough:
+
+1. **Catalog + schema** — one line in [`client/src/config.ts`](./client/src/config.ts):
+   `export const TARGET_SCHEMA = 'your_catalog.your_schema'`. Every query
+   resolves its tables from this value at runtime.
+2. **SQL warehouse** — set at deploy time (no file edit needed):
+   `databricks apps deploy --var="sql_warehouse_id=<your-warehouse-id>"`
+3. **Table schemas + grants** — create your tables from
+   [`docs/schema/schema.sql`](./docs/schema/schema.sql) (contract documented in
+   [`docs/schema/README.md`](./docs/schema/README.md)), then grant the app's
+   service principal `USE CATALOG` / `USE SCHEMA` / `SELECT` before first deploy.
 
 **Enabled plugins:**
 - **Server** -- Express HTTP server with static file serving and Vite dev mode
