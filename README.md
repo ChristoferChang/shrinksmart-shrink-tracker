@@ -1,9 +1,31 @@
-# app
+# ShrinkSmart
 
-A Databricks App powered by [AppKit](https://developers.databricks.com/docs/appkit/v0/), featuring React, TypeScript, and Tailwind CSS.
+Shrink tracker demo for grocery retail, built on [AppKit](https://developers.databricks.com/docs/appkit/v0/): React, TypeScript, Tailwind CSS, and an on-behalf-of LLM chat panel.
+
+**Data:** every screen reads from the `pub_demos.shrinksmart` Delta tables via the
+AppKit analytics plugin — no compiled-in demo data at runtime. See
+[`docs/schema/`](./docs/schema/) for the data contract (DDL + dictionary) to
+stand the same tables up in another workspace.
 
 **Enabled plugins:**
 - **Server** -- Express HTTP server with static file serving and Vite dev mode
+- **Analytics** -- SQL queries against a bound SQL warehouse (`config/queries/*.sql`)
+- **Serving** -- `/api/serving/llm/*` proxy to the `DATABRICKS_SERVING_ENDPOINT_NAME` endpoint
+
+## How the data flows
+
+1. `client/src/store/DeltaData.ts` runs the queries in `config/queries/` and gates
+   rendering behind a loading screen (`shrink_events` is split per store to stay
+   under the 1 MB analytics event payload cap).
+2. `client/src/lib/hydrate.ts` swaps the catalog module's data in place, so all
+   downstream consumers (prep, pace, rollup, pages) read Delta-loaded rows
+   unchanged.
+3. `AppStore` keeps user actions (categorizations, markdowns, alert resolution)
+   in session memory, as before.
+
+The original seed generators remain in `client/src/lib/catalog.ts` /
+`agentic.ts` as reference for how the synthetic data was shaped (a dump of them
+loaded the tables).
 
 ## Prerequisites
 
