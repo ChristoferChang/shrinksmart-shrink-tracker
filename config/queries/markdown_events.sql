@@ -1,4 +1,5 @@
 -- ShrinkSmart markdown event ledger, all stores (~215 KB, under the 1 MB analytics event cap)
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.markdown_events
+FROM IDENTIFIER(:target_schema || '.markdown_events')
 ORDER BY timestamp

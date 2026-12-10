@@ -1,4 +1,5 @@
--- ShrinkSmart prep-window dimension (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart prep-window dimension
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.prep_windows
+FROM IDENTIFIER(:target_schema || '.prep_windows')
 ORDER BY startHour

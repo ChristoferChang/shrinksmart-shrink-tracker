@@ -1,4 +1,4 @@
--- ShrinkSmart product recipes with BOM + dayparts (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart query: `products`
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.products
-ORDER BY id
+FROM IDENTIFIER(:target_schema || '.products')

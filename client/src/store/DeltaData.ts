@@ -16,7 +16,9 @@
 // under the 1 MB analytics event payload cap; the client concatenates them.
 
 import { useAnalyticsQuery } from '@databricks/appkit-ui/react';
+import { sql } from '@databricks/appkit-ui/js';
 import { useMemo } from 'react';
+import { TARGET_SCHEMA } from '../config';
 import { tableToRecords } from '../lib/arrow';
 import { initialMarkdownConfig } from '../lib/catalog';
 import { hydrateCatalog, type CatalogData } from '../lib/hydrate';
@@ -32,6 +34,9 @@ import type {
 } from '../lib/types';
 
 const ARROW = { format: 'ARROW_STREAM' } as const;
+// Bound into every query's IDENTIFIER(:target_schema || '.table') — the single
+// deployment knob (client/src/config.ts) selecting catalog + schema.
+const PARAMS = { target_schema: sql.string(TARGET_SCHEMA) };
 
 // Initial state consumed by <AppStoreProvider initial={...}>.
 export interface AppInitialData {
@@ -52,25 +57,25 @@ export interface DeltaDataState {
 }
 
 export function useDeltaData(): DeltaDataState {
-  const stores = useAnalyticsQuery('stores', undefined, ARROW);
-  const suppliers = useAnalyticsQuery('suppliers', undefined, ARROW);
-  const ingredients = useAnalyticsQuery('ingredients', undefined, ARROW);
-  const prepWindows = useAnalyticsQuery('prep_windows', undefined, ARROW);
-  const products = useAnalyticsQuery('products', undefined, ARROW);
-  const freshItems = useAnalyticsQuery('fresh_items', undefined, ARROW);
-  const centerProducts = useAnalyticsQuery('center_products', undefined, ARROW);
-  const schedules = useAnalyticsQuery('schedules', undefined, ARROW);
-  const yieldTracks = useAnalyticsQuery('yield_tracks', undefined, ARROW);
-  const deptLeads = useAnalyticsQuery('dept_leads', undefined, ARROW);
-  const markdownItems = useAnalyticsQuery('markdown_items', undefined, ARROW);
-  const markdownOutcomes = useAnalyticsQuery('markdown_outcomes', undefined, ARROW);
-  const markdownConfig = useAnalyticsQuery('markdown_config', undefined, ARROW);
-  const coolers = useAnalyticsQuery('coolers', undefined, ARROW);
-  const agenticAlerts = useAnalyticsQuery('agentic_alerts', undefined, ARROW);
-  const markdownEvents = useAnalyticsQuery('markdown_events', undefined, ARROW);
-  const shrink1288 = useAnalyticsQuery('shrink_events_1288', undefined, ARROW);
-  const shrink0642 = useAnalyticsQuery('shrink_events_0642', undefined, ARROW);
-  const shrink1455 = useAnalyticsQuery('shrink_events_1455', undefined, ARROW);
+  const stores = useAnalyticsQuery('stores', PARAMS, ARROW);
+  const suppliers = useAnalyticsQuery('suppliers', PARAMS, ARROW);
+  const ingredients = useAnalyticsQuery('ingredients', PARAMS, ARROW);
+  const prepWindows = useAnalyticsQuery('prep_windows', PARAMS, ARROW);
+  const products = useAnalyticsQuery('products', PARAMS, ARROW);
+  const freshItems = useAnalyticsQuery('fresh_items', PARAMS, ARROW);
+  const centerProducts = useAnalyticsQuery('center_products', PARAMS, ARROW);
+  const schedules = useAnalyticsQuery('schedules', PARAMS, ARROW);
+  const yieldTracks = useAnalyticsQuery('yield_tracks', PARAMS, ARROW);
+  const deptLeads = useAnalyticsQuery('dept_leads', PARAMS, ARROW);
+  const markdownItems = useAnalyticsQuery('markdown_items', PARAMS, ARROW);
+  const markdownOutcomes = useAnalyticsQuery('markdown_outcomes', PARAMS, ARROW);
+  const markdownConfig = useAnalyticsQuery('markdown_config', PARAMS, ARROW);
+  const coolers = useAnalyticsQuery('coolers', PARAMS, ARROW);
+  const agenticAlerts = useAnalyticsQuery('agentic_alerts', PARAMS, ARROW);
+  const markdownEvents = useAnalyticsQuery('markdown_events', PARAMS, ARROW);
+  const shrink1288 = useAnalyticsQuery('shrink_events_1288', PARAMS, ARROW);
+  const shrink0642 = useAnalyticsQuery('shrink_events_0642', PARAMS, ARROW);
+  const shrink1455 = useAnalyticsQuery('shrink_events_1455', PARAMS, ARROW);
 
   return useMemo(() => {
     const queries = [

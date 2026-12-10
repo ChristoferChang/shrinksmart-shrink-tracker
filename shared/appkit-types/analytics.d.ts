@@ -7,7 +7,10 @@ declare module "@databricks/appkit-ui/react" {
   interface QueryRegistry {
     agentic_alerts: {
         name: "agentic_alerts";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -43,7 +46,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     center_products: {
         name: "center_products";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -67,7 +73,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     coolers: {
         name: "coolers";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -95,7 +104,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     dept_leads: {
         name: "dept_leads";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           department_id: string;
@@ -105,7 +117,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     fresh_items: {
         name: "fresh_items";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           department_id: string;
@@ -121,7 +136,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     ingredients: {
         name: "ingredients";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -143,7 +161,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     markdown_config: {
         name: "markdown_config";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRUCT<MEAT:ARRAY<STRUCT<MARKDOWN_PCT:BIGINT,ASSUMED_HOURS_TO_SELL:DOUBLE,LAST_UPDATED:STRING>>,BAKERY:ARRAY<STRUCT<MARKDOWN_PCT:BIGINT,ASSUMED_HOURS_TO_SELL:BIGINT,LAST_UPDATED:STRING>>,DELI:ARRAY<STRUCT<MARKDOWN_PCT:BIGINT,ASSUMED_HOURS_TO_SELL:DOUBLE,LAST_UPDATED:STRING>>,PRODUCE:ARRAY<STRUCT<MARKDOWN_PCT:BIGINT,ASSUMED_HOURS_TO_SELL:BIGINT,LAST_UPDATED:STRING>>,SEAFOOD:ARRAY<STRUCT<MARKDOWN_PCT:BIGINT,ASSUMED_HOURS_TO_SELL:DOUBLE,LAST_UPDATED:STRING>>> */
           departmentDefaults: Record<string, unknown>;
@@ -153,7 +174,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     markdown_events: {
         name: "markdown_events";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -189,7 +213,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     markdown_items: {
         name: "markdown_items";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -221,7 +248,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     markdown_outcomes: {
         name: "markdown_outcomes";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           item_id: string;
@@ -235,7 +265,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     prep_windows: {
         name: "prep_windows";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           key: string;
@@ -253,7 +286,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     products: {
         name: "products";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -281,7 +317,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     schedules: {
         name: "schedules";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -297,7 +336,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     shrink_events_0642: {
         name: "shrink_events_0642";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -353,7 +395,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     shrink_events_1288: {
         name: "shrink_events_1288";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -409,7 +454,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     shrink_events_1455: {
         name: "shrink_events_1455";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -465,7 +513,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     stores: {
         name: "stores";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -477,7 +528,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     suppliers: {
         name: "suppliers";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           id: string;
@@ -489,7 +543,10 @@ declare module "@databricks/appkit-ui/react" {
       };
     yield_tracks: {
         name: "yield_tracks";
-        parameters: Record<string, never>;
+        parameters: {
+          /** STRING - use sql.string() */
+          target_schema: SQLStringMarker;
+        };
         result: Array<{
           /** @sqlType STRING */
           department_id: string;

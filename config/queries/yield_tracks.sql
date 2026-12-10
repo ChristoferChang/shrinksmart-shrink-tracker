@@ -1,4 +1,5 @@
--- ShrinkSmart yield tracking (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart yield tracking
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.yield_tracks
+FROM IDENTIFIER(:target_schema || '.yield_tracks')
 ORDER BY department_id, item

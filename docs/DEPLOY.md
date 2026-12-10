@@ -37,25 +37,31 @@ CREATE TABLE IF NOT EXISTS publix.shrink.shrink_events ( ... );
     defaults, but loading it makes the Markdown Settings page reflect reality.
   - Timestamps are `TIMESTAMP` (ISO-8601).
 
-## Step 2 — Point the queries at your schema
+## Step 2 — Select your catalog and schema (one value)
 
-The 19 query files in `config/queries/` reference the reference schema
-(`pub_demos.shrinksmart`). Re-target them in one command:
+Every query resolves its table through `IDENTIFIER(:target_schema || '.<table>')`
+bound from a single constant. Open `client/src/config.ts` and set yours:
 
-```bash
-cd config/queries
-sed -i 's/pub_demos\.shrinksmart/your_catalog.your_schema/g' *.sql   # macOS: sed -i ''
-cd ..
+```ts
+export const TARGET_SCHEMA = 'your_catalog.your_schema';
 ```
 
-Commit the change in your fork/copy of the repo.
+No SQL files need editing. Commit the change in your fork/copy of the repo.
+
+> Note: the `-- @param target_schema STRING = pub_demos.shrinksmart` sample
+> values in `config/queries/*.sql` only steer build-time type generation and
+> can stay as-is — if they don't resolve in your workspace, types degrade
+> gracefully and the build still succeeds (runtime binding uses your
+> `TARGET_SCHEMA`).
 
 ## Step 3 — Configure the app
 
 `databricks.yml` (repo root):
 
 - `variables.sql_warehouse_id` → your SQL warehouse **ID** (from
-  **SQL Warehouses → your warehouse → Connection details**)
+  **SQL Warehouses → your warehouse → Connection details**) — or override at
+  deploy time without editing the file:
+  `databricks apps deploy --var="sql_warehouse_id=<your-warehouse-id>"`
 - `resources.apps.app.name` → your app name (lowercase, ≤26 chars)
 
 `app.yaml`:
@@ -66,7 +72,7 @@ Commit the change in your fork/copy of the repo.
 
 ```bash
 pnpm install
-databricks apps deploy
+databricks apps deploy --var="sql_warehouse_id=<your-warehouse-id>"
 ```
 
 This runs the full pipeline: type generation against your warehouse → typecheck

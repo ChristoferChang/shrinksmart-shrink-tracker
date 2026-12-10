@@ -1,4 +1,5 @@
--- ShrinkSmart department leads (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart query: `dept_leads`
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.dept_leads
+FROM IDENTIFIER(:target_schema || '.dept_leads')
 ORDER BY department_id

@@ -1,4 +1,5 @@
--- ShrinkSmart Center Store packaged goods (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart Center Store packaged goods
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.center_products
+FROM IDENTIFIER(:target_schema || '.center_products')
 ORDER BY id

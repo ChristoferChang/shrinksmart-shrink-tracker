@@ -1,4 +1,5 @@
--- ShrinkSmart cold-chain coolers (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart query: `coolers`
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.coolers
+FROM IDENTIFIER(:target_schema || '.coolers')
 ORDER BY store_id, id

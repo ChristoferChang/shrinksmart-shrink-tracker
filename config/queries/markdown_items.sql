@@ -1,4 +1,5 @@
--- ShrinkSmart live markdown candidates (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart query: `markdown_items`
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.markdown_items
+FROM IDENTIFIER(:target_schema || '.markdown_items')
 ORDER BY id

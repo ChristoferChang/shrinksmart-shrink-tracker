@@ -1,4 +1,5 @@
--- ShrinkSmart fresh-department item catalog (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart fresh-department item catalog
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.fresh_items
+FROM IDENTIFIER(:target_schema || '.fresh_items')
 ORDER BY department_id, name

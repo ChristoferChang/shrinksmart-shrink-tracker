@@ -1,4 +1,5 @@
--- ShrinkSmart cut/replenishment schedules (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart cut/replenishment schedules
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.schedules
+FROM IDENTIFIER(:target_schema || '.schedules')
 ORDER BY department_id, readyByHour

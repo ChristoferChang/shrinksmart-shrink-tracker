@@ -1,4 +1,5 @@
--- ShrinkSmart supplier dimension (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart query: `suppliers`
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.suppliers
+FROM IDENTIFIER(:target_schema || '.suppliers')
 ORDER BY id

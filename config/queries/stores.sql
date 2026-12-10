@@ -1,4 +1,5 @@
--- ShrinkSmart store dimension (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart store dimension
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.stores
+FROM IDENTIFIER(:target_schema || '.stores')
 ORDER BY id

@@ -1,4 +1,5 @@
--- ShrinkSmart ingredient dimension (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart query: `ingredients`
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.ingredients
+FROM IDENTIFIER(:target_schema || '.ingredients')
 ORDER BY id

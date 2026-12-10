@@ -1,5 +1,6 @@
--- ShrinkSmart shrink events, Publix #1455 (Orlando; runs 0.85x baseline volume)
+-- ShrinkSmart shrink events, store-1455 (Orlando; runs 0.85x baseline volume)
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.shrink_events
+FROM IDENTIFIER(:target_schema || '.shrink_events')
 WHERE store_id = 'store-1455'
 ORDER BY timestamp

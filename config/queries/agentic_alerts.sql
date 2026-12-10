@@ -1,4 +1,5 @@
--- ShrinkSmart agentic AI alerts (pub_demos.shrinksmart on FEVM)
+-- ShrinkSmart query: `agentic_alerts`
+-- @param target_schema STRING = pub_demos.shrinksmart
 SELECT *
-FROM pub_demos.shrinksmart.agentic_alerts
+FROM IDENTIFIER(:target_schema || '.agentic_alerts')
 ORDER BY store_id, id
