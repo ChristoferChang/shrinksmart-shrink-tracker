@@ -26,6 +26,9 @@ importers:
       '@databricks/sdk-experimental':
         specifier: 0.17.0
         version: 0.17.0
+      apache-arrow:
+        specifier: 21.1.0
+        version: 21.1.0
       clsx:
         specifier: 2.1.1
         version: 2.1.1

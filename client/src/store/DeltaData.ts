@@ -1,17 +1,23 @@
 // Delta-backed data loading for ShrinkSmart.
 //
 // Runs every AppKit analytics query (config/queries/*.sql → pub_demos.shrinksmart
-// Delta tables on the FEVM workspace) and produces the initial state the
-// AppStore needs. While loading, App renders a gating screen; on error it
-// renders a retry card. hydrateCatalog() runs once the data is complete so
-// every module-level catalog constant (PRODUCTS, SUPPLIER_BY_ID, DEPT_LEADS,
-// …) reflects the Delta tables instead of the compiled-in seed data.
+// Delta tables) and produces the initial state the AppStore needs. While
+// loading, App renders a gating screen; on error it renders a retry card.
+// hydrateCatalog() runs once the data is complete so every module-level
+// catalog constant (PRODUCTS, SUPPLIER_BY_ID, DEPT_LEADS, …) reflects the
+// Delta tables instead of the compiled-in seed data.
+//
+// Queries use ARROW_STREAM format: the JSON_ARRAY format stringifies all
+// numbers and nested structures on the wire, which breaks every rollup.
+// tableToRecords() (lib/arrow.ts) converts each Arrow table into plain
+// records with correct JS types.
 //
 // shrink_events is split per store (shrink_events_1288/0642/1455) to stay
 // under the 1 MB analytics event payload cap; the client concatenates them.
 
 import { useAnalyticsQuery } from '@databricks/appkit-ui/react';
 import { useMemo } from 'react';
+import { tableToRecords } from '../lib/arrow';
 import { initialMarkdownConfig } from '../lib/catalog';
 import { hydrateCatalog, type CatalogData } from '../lib/hydrate';
 import type {
@@ -24,6 +30,8 @@ import type {
   ShrinkEntry,
   Store,
 } from '../lib/types';
+
+const ARROW = { format: 'ARROW_STREAM' } as const;
 
 // Initial state consumed by <AppStoreProvider initial={...}>.
 export interface AppInitialData {
@@ -44,47 +52,32 @@ export interface DeltaDataState {
 }
 
 export function useDeltaData(): DeltaDataState {
-  const stores = useAnalyticsQuery('stores');
-  const suppliers = useAnalyticsQuery('suppliers');
-  const ingredients = useAnalyticsQuery('ingredients');
-  const prepWindows = useAnalyticsQuery('prep_windows');
-  const products = useAnalyticsQuery('products');
-  const freshItems = useAnalyticsQuery('fresh_items');
-  const centerProducts = useAnalyticsQuery('center_products');
-  const schedules = useAnalyticsQuery('schedules');
-  const yieldTracks = useAnalyticsQuery('yield_tracks');
-  const deptLeads = useAnalyticsQuery('dept_leads');
-  const markdownItems = useAnalyticsQuery('markdown_items');
-  const markdownOutcomes = useAnalyticsQuery('markdown_outcomes');
-  const markdownConfig = useAnalyticsQuery('markdown_config');
-  const coolers = useAnalyticsQuery('coolers');
-  const agenticAlerts = useAnalyticsQuery('agentic_alerts');
-  const markdownEvents = useAnalyticsQuery('markdown_events');
-  const shrink1288 = useAnalyticsQuery('shrink_events_1288');
-  const shrink0642 = useAnalyticsQuery('shrink_events_0642');
-  const shrink1455 = useAnalyticsQuery('shrink_events_1455');
+  const stores = useAnalyticsQuery('stores', undefined, ARROW);
+  const suppliers = useAnalyticsQuery('suppliers', undefined, ARROW);
+  const ingredients = useAnalyticsQuery('ingredients', undefined, ARROW);
+  const prepWindows = useAnalyticsQuery('prep_windows', undefined, ARROW);
+  const products = useAnalyticsQuery('products', undefined, ARROW);
+  const freshItems = useAnalyticsQuery('fresh_items', undefined, ARROW);
+  const centerProducts = useAnalyticsQuery('center_products', undefined, ARROW);
+  const schedules = useAnalyticsQuery('schedules', undefined, ARROW);
+  const yieldTracks = useAnalyticsQuery('yield_tracks', undefined, ARROW);
+  const deptLeads = useAnalyticsQuery('dept_leads', undefined, ARROW);
+  const markdownItems = useAnalyticsQuery('markdown_items', undefined, ARROW);
+  const markdownOutcomes = useAnalyticsQuery('markdown_outcomes', undefined, ARROW);
+  const markdownConfig = useAnalyticsQuery('markdown_config', undefined, ARROW);
+  const coolers = useAnalyticsQuery('coolers', undefined, ARROW);
+  const agenticAlerts = useAnalyticsQuery('agentic_alerts', undefined, ARROW);
+  const markdownEvents = useAnalyticsQuery('markdown_events', undefined, ARROW);
+  const shrink1288 = useAnalyticsQuery('shrink_events_1288', undefined, ARROW);
+  const shrink0642 = useAnalyticsQuery('shrink_events_0642', undefined, ARROW);
+  const shrink1455 = useAnalyticsQuery('shrink_events_1455', undefined, ARROW);
 
   return useMemo(() => {
     const queries = [
-      stores,
-      suppliers,
-      ingredients,
-      prepWindows,
-      products,
-      freshItems,
-      centerProducts,
-      schedules,
-      yieldTracks,
-      deptLeads,
-      markdownItems,
-      markdownOutcomes,
-      markdownConfig,
-      coolers,
-      agenticAlerts,
-      markdownEvents,
-      shrink1288,
-      shrink0642,
-      shrink1455,
+      stores, suppliers, ingredients, prepWindows, products, freshItems,
+      centerProducts, schedules, yieldTracks, deptLeads, markdownItems,
+      markdownOutcomes, markdownConfig, coolers, agenticAlerts,
+      markdownEvents, shrink1288, shrink0642, shrink1455,
     ];
 
     if (queries.some((q) => q.loading)) {
@@ -96,64 +89,55 @@ export function useDeltaData(): DeltaDataState {
     }
 
     const catalog: CatalogData = {
-      stores: (stores.data ?? []) as Store[],
-      suppliers: (suppliers.data ?? []) as CatalogData['suppliers'],
-      ingredients: (ingredients.data ?? []) as CatalogData['ingredients'],
-      prepWindows: (prepWindows.data ?? []) as CatalogData['prepWindows'],
-      products: (products.data ?? []) as CatalogData['products'],
-      freshItems: (freshItems.data ?? []) as CatalogData['freshItems'],
-      centerProducts: (centerProducts.data ?? []) as CatalogData['centerProducts'],
-      schedules: (schedules.data ?? []) as CatalogData['schedules'],
-      yieldTracks: (yieldTracks.data ?? []) as CatalogData['yieldTracks'],
-      deptLeads: (deptLeads.data ?? []) as CatalogData['deptLeads'],
-      markdownItems: (markdownItems.data ?? []) as MarkdownItem[],
-      markdownOutcomes: (markdownOutcomes.data ?? []) as MarkdownOutcome[],
+      stores: records(stores) as CatalogData['stores'],
+      suppliers: records(suppliers) as CatalogData['suppliers'],
+      ingredients: records(ingredients) as CatalogData['ingredients'],
+      prepWindows: records(prepWindows) as CatalogData['prepWindows'],
+      products: records(products) as CatalogData['products'],
+      freshItems: records(freshItems) as CatalogData['freshItems'],
+      centerProducts: records(centerProducts) as CatalogData['centerProducts'],
+      schedules: records(schedules) as CatalogData['schedules'],
+      yieldTracks: records(yieldTracks) as CatalogData['yieldTracks'],
+      deptLeads: records(deptLeads) as CatalogData['deptLeads'],
+      markdownItems: records(markdownItems) as MarkdownItem[],
+      markdownOutcomes: records(markdownOutcomes) as MarkdownOutcome[],
     };
     hydrateCatalog(catalog);
 
     const shrinkEntries = [
-      ...((shrink1288.data ?? []) as ShrinkEntry[]),
-      ...((shrink0642.data ?? []) as ShrinkEntry[]),
-      ...((shrink1455.data ?? []) as ShrinkEntry[]),
+      ...(records(shrink1288) as ShrinkEntry[]),
+      ...(records(shrink0642) as ShrinkEntry[]),
+      ...(records(shrink1455) as ShrinkEntry[]),
     ];
 
     // Single-row nested config from Delta; fall back to the compiled-in
     // defaults if the row is missing so a partial load can't brick settings.
-    const configFromDelta = (markdownConfig.data as unknown[] | null)?.[0] as MarkdownConfigState | undefined;
+    const configFromDelta = records(markdownConfig)[0] as MarkdownConfigState | undefined;
 
     return {
       data: {
         stores: catalog.stores,
         shrinkEntries,
         markdownItems: catalog.markdownItems,
-        markdownEvents: (markdownEvents.data ?? []) as MarkdownEvent[],
+        markdownEvents: records(markdownEvents) as MarkdownEvent[],
         markdownConfig: configFromDelta ?? initialMarkdownConfig(),
         markdownOutcomes: catalog.markdownOutcomes,
-        coolers: (coolers.data ?? []) as Cooler[],
-        agenticAlerts: (agenticAlerts.data ?? []) as AgenticAlert[],
+        coolers: records(coolers) as Cooler[],
+        agenticAlerts: records(agenticAlerts) as AgenticAlert[],
       },
       loading: false,
       error: null,
     };
   }, [
-    stores,
-    suppliers,
-    ingredients,
-    prepWindows,
-    products,
-    freshItems,
-    centerProducts,
-    schedules,
-    yieldTracks,
-    deptLeads,
-    markdownItems,
-    markdownOutcomes,
-    markdownConfig,
-    coolers,
-    agenticAlerts,
-    markdownEvents,
-    shrink1288,
-    shrink0642,
-    shrink1455,
+    stores, suppliers, ingredients, prepWindows, products, freshItems,
+    centerProducts, schedules, yieldTracks, deptLeads, markdownItems,
+    markdownOutcomes, markdownConfig, coolers, agenticAlerts,
+    markdownEvents, shrink1288, shrink0642, shrink1455,
   ]);
+}
+
+// Convert a query's Arrow table (or null) into plain records.
+function records(q: { data: unknown }): unknown[] {
+  const d = q.data as { numRows?: number } | null;
+  return d ? (tableToRecords(d as never) as unknown[]) : [];
 }
